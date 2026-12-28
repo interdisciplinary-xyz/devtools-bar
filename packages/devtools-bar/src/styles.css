@@ -38,7 +38,9 @@
   z-index: var(--dtb-z);
   box-sizing: border-box;
   background: var(--dtb-bg);
-  border-top: 1px solid var(--dtb-border);
+  /* A shadow, not a border: the bar is exactly 44px (or 44 + 36px), the
+     same as the spacer and the data-rows contract, so hosts never lose 1px. */
+  box-shadow: inset 0 1px 0 var(--dtb-border);
   color: var(--dtb-fg);
   font-family: var(--dtb-font);
   font-size: var(--dtb-font-size);
@@ -104,7 +106,7 @@
 .dtb-row--logger {
   height: var(--dtb-logger-height);
   padding-inline-start: max(12px, var(--dtb-reserve));
-  border-top: 1px solid var(--dtb-border);
+  box-shadow: inset 0 1px 0 var(--dtb-border);
 }
 
 .dtb-info {
@@ -140,6 +142,16 @@
   scrollbar-width: none;
 }
 .dtb-actions::-webkit-scrollbar {
+  display: none;
+}
+
+.dtb-slots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+.dtb-slots:empty {
   display: none;
 }
 
@@ -332,7 +344,7 @@
 .dtb-panel {
   position: fixed;
   inset-inline: 0;
-  bottom: calc(var(--dtb-row-height) + var(--dtb-logger-height) + 1px);
+  bottom: calc(var(--dtb-row-height) + var(--dtb-logger-height));
   max-height: 55vh;
   overflow: auto;
   border-top: 1px solid var(--dtb-border);
@@ -466,5 +478,32 @@
   [data-devtools-bar],
   .dtb-spacer {
     display: none !important;
+  }
+}
+
+/* ---------- narrow rows (after the base rules, so it wins) ---------- */
+
+/* Phones: slots (locale, status) in the end group can take most of a 320px
+   row, so the info gives up its minimum too and both it and the links scroll. */
+@media (max-width: 479px) {
+  .dtb-row--main > .dtb-info {
+    min-width: 64px;
+  }
+  /* Shrinks down to the fold button (36px + gap + border), never past it. */
+  .dtb-end {
+    flex-shrink: 1;
+    min-width: 44px;
+  }
+  .dtb-end > .dtb-icon-button {
+    flex-shrink: 0;
+  }
+  /* The slots scroll; the fold button beside them always stays in reach. */
+  .dtb-slots {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dtb-slots::-webkit-scrollbar {
+    display: none;
   }
 }

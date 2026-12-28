@@ -254,9 +254,11 @@ export const DevtoolsBar = ({
                 ))}
               </div>
               <div className='dtb-end'>
-                {slots.locale}
-                {slots.status}
-                {slots.end}
+                <div className='dtb-slots'>
+                  {slots.locale}
+                  {slots.status}
+                  {slots.end}
+                </div>
                 <button
                   type='button'
                   onClick={toggle}
