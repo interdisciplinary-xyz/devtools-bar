@@ -78,9 +78,18 @@ Legacy keys to migrate: youdesc `yt-manager:dev-bar-folded` (`'folded'|'open'`),
 
 - `[data-devtools-bar]`: the root `<nav>`. Theme it via `--dtb-*` variables.
 - `[data-devtools-bar][data-open='true'|'false']`: open or folded.
+- `[data-devtools-bar][data-shell='site'|'app'|'admin']`: the `shell` prop, for host CSS and tests only (the bar
+  doesn't style by it).
 - `[data-devtools-bar][data-rows='1'|'2']`: height is `44px × 1`, or `44px + 36px` with the API logger row.
   Hosts lift their own fixed-bottom UI with `html:has([data-devtools-bar][data-rows='2'])`.
 - `[data-devtools-bar-spacer]`: the in-flow spacer (`spacer={false}` to manage clearance yourself, e.g. in Payload admin).
+- Heights: `--dtb-row-height` (44px) and `--dtb-logger-height` (36px) are read with those fallbacks by the bar
+  **and** its spacer (a sibling of the bar). Override them on `:root` or another common ancestor, not on
+  `[data-devtools-bar]`, or the spacer won't follow.
+- Slot content is the host's. It inherits the bar's font and colour, but no package reset, focus or
+  box-sizing rule touches it. Slots never scroll (drop-up menus work). When they would leave the links less
+  than one link wide, they move into a tray above the bar's end edge, opened by a "More developer tools"
+  button (`aria-expanded`, Escape closes it).
 - Class names starting with `dtb-` are **internal**. Don't target them from an app.
 
 ## Test ids (stable)
@@ -96,6 +105,7 @@ Legacy keys to migrate: youdesc `yt-manager:dev-bar-folded` (`'folded'|'open'`),
 - Targets are the full 44px bar height. `focus-visible` outline. Link labels aren't translated.
 - An in-flow spacer or body clearance, so the fixed bar never hides the page's last row
 - Respects `prefers-reduced-motion`. No content shift on fold.
+- Folding with the end "Fold developer tools" button moves focus to the `dev` toggle (the button unmounts).
 
 ## Not in the package
 

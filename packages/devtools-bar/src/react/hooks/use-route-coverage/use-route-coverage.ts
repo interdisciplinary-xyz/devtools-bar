@@ -12,13 +12,18 @@ import { useRouteInventory } from '../use-route-inventory';
 import { useRouteMap } from '../use-route-map';
 import type { RouteCoverageModel } from './use-route-coverage.constants';
 
-/** The persisted route map joined with the route inventory. */
+/**
+ * The persisted route map joined with the route inventory. `enabled: false`
+ * never asks the dev server for the inventory (no `/__dev/routes` request
+ * from a bar whose route map is off, e.g. an app without the node half).
+ */
 export function useRouteCoverage(
-  filter: RouteCoverageFilter
+  filter: RouteCoverageFilter,
+  enabled = true
 ): RouteCoverageModel {
   const pathname = usePathname();
   const map = useRouteMap();
-  const inventory = useRouteInventory(true);
+  const inventory = useRouteInventory(enabled);
 
   const items = inventory.status === 'ready' ? inventory.items : [];
   const coverage = buildRouteCoverage(items, map ?? createRouteMap(0));

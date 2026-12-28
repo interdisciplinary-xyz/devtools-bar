@@ -20,8 +20,12 @@ export type Profile = {
   legacyFoldKeys: DevtoolsBarLegacyFoldKey[];
   gate: DevtoolsBarGateOptions;
   features: DevtoolsBarFeatures;
-  /** Which host-provided extras the adapter passes. */
-  slots: { locale: boolean; status: boolean };
+  /**
+   * Which host-provided extras the adapter passes. `locale: 'drop-up'` is
+   * empatalk's `<LanguageSwitcher dropUp>` (a menu that opens above the bar);
+   * `status: 'wide'` is youdesc's real readout (locale + quota + model id).
+   */
+  slots: { locale: false | 'inline' | 'drop-up'; status: false | 'short' | 'wide' };
   switches: { releaseStage: boolean; user: boolean };
   /** Shown beside the app id (empatalk's brand). */
   brandLabel?: string;
@@ -48,7 +52,7 @@ export const PROFILES: Record<ProfileId, Profile> = {
       legacyOptOutCookies: ['dev-bar'],
     },
     features: {},
-    slots: { locale: true, status: true },
+    slots: { locale: 'drop-up', status: 'wide' },
     switches: { releaseStage: true, user: true },
     brandLabel: 'all-in-one',
   },
@@ -70,7 +74,7 @@ export const PROFILES: Record<ProfileId, Profile> = {
       extraLocalHostnames: ['youdesc.local'],
     },
     features: {},
-    slots: { locale: true, status: true },
+    slots: { locale: 'inline', status: 'wide' },
     switches: { releaseStage: false, user: true },
   },
   'respect.click': {
@@ -111,7 +115,7 @@ export const PROFILES: Record<ProfileId, Profile> = {
     legacyFoldKeys: [],
     gate: { mode: 'dev-only', localClient: 'header' },
     features: {},
-    slots: { locale: true, status: false },
+    slots: { locale: 'drop-up', status: false },
     switches: { releaseStage: true, user: true },
     brandLabel: 'empatalk',
   },

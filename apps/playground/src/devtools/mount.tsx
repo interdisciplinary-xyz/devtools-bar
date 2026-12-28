@@ -5,6 +5,7 @@ import type { DevtoolsBarShell } from '@interdisciplinary/devtools-bar/react';
 
 import { AssistStatus } from './assist-status';
 import { DevtoolsBarLazy } from './devtools-bar-lazy';
+import { DropUpLocaleSwitcher } from './drop-up-locale-switcher';
 import { LocaleSwitcher } from './locale-switcher';
 import { readPlaygroundState } from './state';
 
@@ -37,8 +38,18 @@ export async function DevtoolsBarMount({
       shell={shell}
       insetStart={insetStart}
       // Server components, pre-rendered and slotted in (youdesc pattern).
-      localeSlot={state.profile.slots.locale ? <LocaleSwitcher locale={state.locale} /> : null}
-      statusSlot={state.profile.slots.status ? <AssistStatus /> : null}
+      localeSlot={
+        state.profile.slots.locale === 'drop-up' ? (
+          <DropUpLocaleSwitcher locale={state.locale} />
+        ) : state.profile.slots.locale ? (
+          <LocaleSwitcher locale={state.locale} />
+        ) : null
+      }
+      statusSlot={
+        state.profile.slots.status ? (
+          <AssistStatus wide={state.profile.slots.status === 'wide'} />
+        ) : null
+      }
     />
   );
 }

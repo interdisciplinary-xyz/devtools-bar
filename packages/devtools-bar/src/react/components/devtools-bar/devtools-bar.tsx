@@ -1,7 +1,14 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { type CSSProperties, useEffect, useState } from 'react';
+import {
+  type CSSProperties,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { DEFAULT_DEV_STORAGE_PREFIX } from '../../../protocol.js';
 import { useRecordRouteVisit } from '../../hooks/use-record-route-visit';
@@ -20,11 +27,13 @@ import {
   writeFolded,
 } from '../../utils/fold-state';
 import { isLocalHostname } from '../../utils/is-local-hostname';
+import { type SlotsLayout, slotsLayout } from '../../utils/slots-layout';
 import {
   IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
   IconExternal,
+  IconMore,
   IconWrench,
 } from '../icons';
 import { RequestLogger } from '../request-logger';
@@ -37,6 +46,13 @@ import {
 } from './devtools-bar.constants';
 
 const IS_DEVELOPMENT = process.env.NODE_ENV === 'development';
+
+// The bar renders nothing on the server (it waits for a local hostname), but
+// the module is still evaluated there; no layout effect outside a browser.
+const useBrowserLayoutEffect =
+  typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+const px = (value: string) => Number.parseFloat(value) || 0;
 
 const safeStorage = (): Storage | undefined => {
   try {
@@ -95,6 +111,18 @@ export const DevtoolsBar = ({
   const [viewport, setViewport] = useState<{ w: number; h: number } | null>(
     null
   );
+  const [slotsMode, setSlotsMode] = useState<SlotsLayout>('inline');
+  const [trayOpen, setTrayOpen] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const infoRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const slotsRef = useRef<HTMLDivElement>(null);
+  const foldRef = useRef<HTMLButtonElement>(null);
+  const trayButtonRef = useRef<HTMLButtonElement>(null);
+  const trayId = useId();
+  const hasSlots = Boolean(slots.locale || slots.status || slots.end);
 
   // Before the early returns: visits must be recorded while folded too.
   useRecordRouteVisit(isLocal && routeMapOn);
@@ -120,6 +148,85 @@ export const DevtoolsBar = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Inline slots, or the tray when they'd leave the links no room. Measured
+  // before paint and on every resize of the row or of the slots' content.
+  useBrowserLayoutEffect(() => {
+    const row = rowRef.current;
+    const toggleEl = toggleRef.current;
+    const end = endRef.current;
+    const slotsEl = slotsRef.current;
+    const fold = foldRef.current;
+    if (!isLocal || folded || !hasSlots || !row || !toggleEl || !end || !slotsEl || !fold) {
+      return;
+    }
+    const measure = () => {
+      const rowStyle = getComputedStyle(row);
+      const toggleStyle = getComputedStyle(toggleEl);
+      const endStyle = getComputedStyle(end);
+      const room =
+        row.clientWidth -
+        px(rowStyle.paddingInlineStart) -
+        px(rowStyle.paddingInlineEnd) -
+        (toggleEl.getBoundingClientRect().width +
+          px(toggleStyle.marginInlineStart) +
+          px(toggleStyle.marginInlineEnd)) -
+        fold.getBoundingClientRect().width;
+      setSlotsMode(
+        slotsLayout({
+          room,
+          gap: px(rowStyle.columnGap),
+          // Same in both modes: inline it's the natural width, in the tray
+          // it's `max-content` (capped below the viewport, which never fits).
+          slotsWidth: slotsEl.getBoundingClientRect().width,
+          endExtras: px(endStyle.columnGap) + px(endStyle.borderInlineStartWidth),
+          minActionsWidth:
+            actionsRef.current?.firstElementChild?.getBoundingClientRect().width ?? 0,
+          infoMinWidth: infoRef.current ? px(getComputedStyle(infoRef.current).minWidth) : 0,
+        })
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    observer.observe(slotsEl);
+    return () => observer.disconnect();
+  }, [isLocal, folded, hasSlots]);
+
+  const tray = hasSlots && slotsMode === 'tray';
+
+  // The open tray closes on Escape (focus back on its button) and on a
+  // pointer press outside it.
+  useEffect(() => {
+    if (!tray || !trayOpen) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setTrayOpen(false);
+        trayButtonRef.current?.focus();
+      }
+    };
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (
+        target &&
+        !slotsRef.current?.contains(target) &&
+        !trayButtonRef.current?.contains(target)
+      ) {
+        setTrayOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [tray, trayOpen]);
+
   if (!isLocal) {
     return null;
   }
@@ -127,6 +234,7 @@ export const DevtoolsBar = ({
   const toggle = () => {
     const next = !folded;
     setFolded(next);
+    setTrayOpen(false);
     writeFolded(
       safeStorage(),
       getDevtoolsBarConfig().storageKeys.local.TOOLBAR_COLLAPSED,
@@ -167,13 +275,14 @@ export const DevtoolsBar = ({
         className='dtb-root'
         style={style}
       >
-        <div className='dtb-row dtb-row--main'>
+        <div ref={rowRef} className='dtb-row dtb-row--main'>
           {/*
             The toggle is also the bar's label: `dev` is its accessible name,
             so it announces as "Developer tools navigation, dev, button,
             expanded". No `aria-controls`: the content unmounts when folded.
           */}
           <button
+            ref={toggleRef}
             type='button'
             onClick={toggle}
             aria-expanded={!folded}
@@ -192,9 +301,9 @@ export const DevtoolsBar = ({
 
           {folded ? null : (
             <>
-              {/* Info scrolls on narrow viewports; the actions stay outside
-                  the scroller so a drop-up menu in a slot isn't clipped. */}
-              <div className='dtb-info'>
+              {/* Info gives up its space first (down to 0) and scrolls; the
+                  links come next, the end group never shrinks. */}
+              <div ref={infoRef} className='dtb-info'>
                 <span className='dtb-strong'>
                   {appId}
                   {brandLabel && brandLabel !== appId ? ` · ${brandLabel}` : ''}
@@ -209,12 +318,12 @@ export const DevtoolsBar = ({
                   </span>
                 ) : null}
                 {pathnameOn ? (
-                  <span className='dtb-truncate' title={pathname ?? ''}>
+                  <span className='dtb-truncate dtb-info-low' title={pathname ?? ''}>
                     {pathname}
                   </span>
                 ) : null}
                 {userOn ? (
-                  <span>
+                  <span className='dtb-info-low'>
                     {user?.email ? (
                       <>
                         {user.email} ·{' '}
@@ -228,10 +337,11 @@ export const DevtoolsBar = ({
                 ) : null}
               </div>
 
-              {/* Links and switches scroll when they don't fit; the end
-                  group (slots + fold) never does, so a slot's drop-up menu
-                  isn't clipped by the scroller. */}
-              <div className='dtb-actions'>
+              {/* Links and switches scroll when they don't fit. The slots
+                  never scroll (a scroller clips a slot's drop-up menu): when
+                  they'd leave no room for one link they move to the tray, a
+                  popover above the bar (see slotsLayout). */}
+              <div ref={actionsRef} className='dtb-actions'>
                 {visibleLinks(links, IS_DEVELOPMENT).map((link) => (
                   // Plain anchors: links cross into other `<html>` shells
                   // (/admin, /api/docs) and route handlers, which client-side
@@ -253,15 +363,45 @@ export const DevtoolsBar = ({
                   <DevtoolsBarSwitch key={item.id} {...item} />
                 ))}
               </div>
-              <div className='dtb-end'>
-                <div className='dtb-slots'>
+              <div
+                ref={endRef}
+                className='dtb-end'
+                data-slots={hasSlots ? slotsMode : undefined}
+              >
+                {tray ? (
+                  <button
+                    ref={trayButtonRef}
+                    type='button'
+                    onClick={() => setTrayOpen((open) => !open)}
+                    aria-expanded={trayOpen}
+                    aria-controls={trayId}
+                    aria-label='More developer tools'
+                    className='dtb-icon-button'
+                  >
+                    <IconMore size={14} />
+                  </button>
+                ) : null}
+                <div
+                  ref={slotsRef}
+                  id={trayId}
+                  className='dtb-slots'
+                  data-open={tray ? String(trayOpen) : undefined}
+                  role={tray ? 'group' : undefined}
+                  aria-label={tray ? 'More developer tools' : undefined}
+                >
                   {slots.locale}
                   {slots.status}
                   {slots.end}
                 </div>
                 <button
+                  ref={foldRef}
                   type='button'
-                  onClick={toggle}
+                  onClick={() => {
+                    toggle();
+                    // This button unmounts with the open row; keep focus on
+                    // the bar instead of dropping it to <body>.
+                    toggleRef.current?.focus();
+                  }}
                   aria-label='Fold developer tools'
                   className='dtb-icon-button'
                 >

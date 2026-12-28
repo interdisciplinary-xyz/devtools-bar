@@ -1,3 +1,6 @@
+/** The list panel's id; the toggle's `aria-controls` while it is mounted. */
+export const REQUEST_LOG_LIST_ID = 'dev-request-log';
+
 /** `live` = this document's request log; `routes` = the persisted route map. */
 export type RequestLoggerView = 'live' | 'routes';
 

@@ -5,6 +5,14 @@
  * plain CSS. Every rule is under [data-devtools-bar] (or a .dtb- class that
  * only the bar renders), so nothing leaks into the host page. Theme it by
  * overriding the --dtb-* variables on [data-devtools-bar].
+ *
+ * The host's slot content (inside .dtb-slots) is the host's: it inherits the
+ * bar's font and colour, but no reset or focus rule here touches it. Hosts
+ * style it with their own CSS, Tailwind layers included.
+ *
+ * Heights: --dtb-row-height (44px) and --dtb-logger-height (36px) are read
+ * with those fallbacks, by the bar AND by its spacer, which is a sibling of
+ * the bar. To change them, set them on :root (or any ancestor of both).
  */
 
 [data-devtools-bar] {
@@ -13,7 +21,8 @@
   --dtb-fg: rgb(255 255 255 / 0.72);
   --dtb-fg-strong: #fff;
   --dtb-fg-dim: rgb(255 255 255 / 0.5);
-  --dtb-fg-faint: rgb(255 255 255 / 0.35);
+  /* 0.5 on #0a0a0a is ~5.3:1, enough for 10–11px text (WCAG 1.4.3). */
+  --dtb-fg-faint: rgb(255 255 255 / 0.5);
   --dtb-border: rgb(255 255 255 / 0.1);
   --dtb-hover: rgb(255 255 255 / 0.08);
   --dtb-accent: #2dd4bf;
@@ -22,9 +31,8 @@
   --dtb-error: #f87171;
   --dtb-info: #7dd3fc;
   --dtb-focus: #fff;
-  /* 44px: the whole bar height is the hit target (WCAG 2.5.5). */
-  --dtb-row-height: 44px;
-  --dtb-logger-height: 36px;
+  /* Heights are not set here: see the note at the top (read with fallbacks,
+     44px is the whole bar height as the hit target, WCAG 2.5.5). */
   --dtb-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --dtb-font-size: 11px;
   --dtb-inset-start: 0px;
@@ -60,13 +68,15 @@
   border-start-end-radius: 6px;
 }
 
-[data-devtools-bar] *,
-[data-devtools-bar] *::before,
-[data-devtools-bar] *::after {
+/* The bar's own elements only; `:not(:where(.dtb-slots *))` keeps the
+   specificity at (0,1,0) and leaves the host's slot content alone. */
+[data-devtools-bar] *:not(:where(.dtb-slots *)),
+[data-devtools-bar] *:not(:where(.dtb-slots *))::before,
+[data-devtools-bar] *:not(:where(.dtb-slots *))::after {
   box-sizing: border-box;
 }
 
-[data-devtools-bar] :where(button, a) {
+[data-devtools-bar] :where(button, a):not(:where(.dtb-slots *)) {
   font: inherit;
   color: inherit;
   background: none;
@@ -77,12 +87,12 @@
   cursor: pointer;
 }
 
-[data-devtools-bar] :where(button, a):focus-visible {
+[data-devtools-bar] :where(button, a):not(:where(.dtb-slots *)):focus-visible {
   outline: 2px solid var(--dtb-focus);
   outline-offset: -2px;
 }
 
-[data-devtools-bar] :where(button):disabled {
+[data-devtools-bar] :where(button):not(:where(.dtb-slots *)):disabled {
   cursor: default;
 }
 
@@ -97,14 +107,14 @@
 }
 
 .dtb-row--main {
-  height: var(--dtb-row-height);
+  height: var(--dtb-row-height, 44px);
   padding-inline-start: max(12px, var(--dtb-inset-start), var(--dtb-reserve));
   padding-inline-end: 0;
   gap: 12px;
 }
 
 .dtb-row--logger {
-  height: var(--dtb-logger-height);
+  height: var(--dtb-logger-height, 36px);
   padding-inline-start: max(12px, var(--dtb-reserve));
   box-shadow: inset 0 1px 0 var(--dtb-border);
 }
@@ -125,10 +135,12 @@
   gap: 12px;
 }
 
-/* The info keeps a readable minimum; the actions give way and scroll. */
+/* The info readout gives up its space first, so the links keep theirs: it
+   grows into what is left over, and keeps a readable 180px only on wide
+   rows (0 at ≤800px, 180px from 980px). Past its minimum it scrolls. */
 .dtb-row--main > .dtb-info {
-  flex: 1 1 auto;
-  min-width: 180px;
+  flex: 1 1 0;
+  min-width: clamp(0px, 100vw - 800px, 180px);
 }
 
 .dtb-actions {
@@ -145,6 +157,8 @@
   display: none;
 }
 
+/* Slots never get an overflow other than visible: a scroller would clip a
+   slot's drop-up menu. When they don't fit they move to the tray below. */
 .dtb-slots {
   display: flex;
   align-items: center;
@@ -155,13 +169,41 @@
   display: none;
 }
 
+/* Never shrinks: the fold button is always fully on screen. */
 .dtb-end {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
   height: 100%;
   flex-shrink: 0;
   border-inline-start: 1px solid var(--dtb-border);
+}
+
+/* The tray: the slots in a popover above the bar's end edge. Laid out even
+   while closed (visibility, not display), so its width can be measured. */
+.dtb-end[data-slots='tray'] > .dtb-slots {
+  position: absolute;
+  bottom: 100%;
+  inset-inline-end: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  height: auto;
+  min-height: var(--dtb-row-height, 44px);
+  flex-wrap: wrap;
+  /* A slot wider than the screen wraps instead of running off it. */
+  white-space: normal;
+  padding-inline: 4px;
+  border: 1px solid var(--dtb-border);
+  border-bottom: 0;
+  border-start-start-radius: 6px;
+  border-start-end-radius: 6px;
+  background: var(--dtb-bg-panel);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.3);
+}
+.dtb-end[data-slots='tray'] > .dtb-slots[data-open='false'] {
+  visibility: hidden;
 }
 
 /* ---------- toggle, links, buttons ---------- */
@@ -344,7 +386,7 @@
 .dtb-panel {
   position: fixed;
   inset-inline: 0;
-  bottom: calc(var(--dtb-row-height) + var(--dtb-logger-height));
+  bottom: calc(var(--dtb-row-height, 44px) + var(--dtb-logger-height, 36px));
   max-height: 55vh;
   overflow: auto;
   border-top: 1px solid var(--dtb-border);
@@ -464,11 +506,11 @@
   height: var(--dtb-row-height, 44px);
 }
 .dtb-spacer[data-rows='2'] {
-  height: calc(44px + 36px);
+  height: calc(var(--dtb-row-height, 44px) + var(--dtb-logger-height, 36px));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-devtools-bar] *,
+  [data-devtools-bar] *:not(:where(.dtb-slots *)),
   .dtb-spacer {
     transition: none !important;
   }
@@ -483,27 +525,30 @@
 
 /* ---------- narrow rows (after the base rules, so it wins) ---------- */
 
-/* Phones: slots (locale, status) in the end group can take most of a 320px
-   row, so the info gives up its minimum too and both it and the links scroll. */
-@media (max-width: 479px) {
-  .dtb-row--main > .dtb-info {
-    min-width: 64px;
-  }
-  /* Shrinks down to the fold button (36px + gap + border), never past it. */
-  .dtb-end {
-    flex-shrink: 1;
-    min-width: 44px;
-  }
-  .dtb-end > .dtb-icon-button {
-    flex-shrink: 0;
-  }
-  /* The slots scroll; the fold button beside them always stays in reach. */
-  .dtb-slots {
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .dtb-slots::-webkit-scrollbar {
+/* The info readout has little room left here: keep app id and viewport. */
+@media (max-width: 639px) {
+  .dtb-info-low {
     display: none;
+  }
+}
+
+/* Phones: the logger row drops its separator, and its label and list
+   toggle keep only their icons on screen (the text stays in the
+   accessibility tree), so the row fits 320px. */
+@media (max-width: 479px) {
+  .dtb-row--logger {
+    gap: 8px;
+  }
+  .dtb-row--logger .dtb-sep {
+    display: none;
+  }
+  .dtb-label__text,
+  .dtb-button__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

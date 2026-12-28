@@ -28,7 +28,7 @@ import { useRouteCoverage } from '../use-route-coverage';
  */
 export function useRouteAutoplay(enabled: boolean): void {
   const autoplay = useRouteAutoplayState();
-  const model = useRouteCoverage('all');
+  const model = useRouteCoverage('all', enabled);
   // Read inside the interval: the model changes on every recorded request.
   const modelRef = useRef(model);
   modelRef.current = model;

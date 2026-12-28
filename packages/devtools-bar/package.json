@@ -4,7 +4,9 @@
   "description": "One developer bar for youdesc, respect.click and empatalk: links, switches, viewport, user, API logger, route map. Never rendered to real users.",
   "private": true,
   "type": "module",
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     "./react": "./src/react/index.ts",
     "./react/lazy": "./src/react/lazy.tsx",
@@ -14,7 +16,10 @@
     "./styles.css": "./src/styles.css",
     "./markers.json": "./markers.json"
   },
-  "files": ["src", "markers.json"],
+  "files": [
+    "src",
+    "markers.json"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run"
@@ -26,6 +31,8 @@
   "devDependencies": {
     "@types/node": "^22.15.0",
     "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "happy-dom": "^20",
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

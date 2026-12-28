@@ -15,6 +15,7 @@ import {
   type RequestLoggerPrefs,
   type RequestLogScope,
   type RequestLogSourceFilter,
+  REQUEST_LOG_LIST_ID,
 } from './request-logger.constants';
 import {
   readRequestLoggerPrefs,
@@ -47,7 +48,7 @@ export const RequestLogger = ({ routeMap = true }: { routeMap?: boolean }) => {
   const [routeFilter, setRouteFilter] = useState<RouteCoverageFilter>('all');
 
   const live = useLiveRequests(scope, source);
-  const routes = useRouteCoverage(routeFilter);
+  const routes = useRouteCoverage(routeFilter, routeMap);
 
   useEffect(() => {
     writeRequestLoggerPrefs(prefs);
@@ -69,7 +70,7 @@ export const RequestLogger = ({ routeMap = true }: { routeMap?: boolean }) => {
       >
         <span className='dtb-label'>
           <IconActivity />
-          API
+          <span className='dtb-label__text'>API</span>
         </span>
         {views.map((option) => (
           <button
@@ -114,17 +115,23 @@ export const RequestLogger = ({ routeMap = true }: { routeMap?: boolean }) => {
           type='button'
           onClick={() => setPrefs((p) => ({ ...p, listOpen: !p.listOpen }))}
           aria-expanded={listOpen}
-          aria-controls='dev-request-log'
+          // Only while the list exists: it unmounts when closed, and
+          // aria-controls must not point at a missing element.
+          aria-controls={listOpen ? REQUEST_LOG_LIST_ID : undefined}
           className='dtb-button'
         >
           {listOpen ? <IconChevronDown size={14} /> : <IconChevronUp size={14} />}
-          {listOpen ? 'Hide list' : 'Show list'}
+          {/* Visually hidden on phones (still the button's name), so the
+              button stays on a 320px row. */}
+          <span className='dtb-button__text'>
+            {listOpen ? 'Hide list' : 'Show list'}
+          </span>
         </button>
       </div>
 
       {listOpen && (
         <div
-          id='dev-request-log'
+          id={REQUEST_LOG_LIST_ID}
           role='region'
           aria-label={view === 'routes' ? 'Route map' : 'Request log'}
           className='dtb-panel'

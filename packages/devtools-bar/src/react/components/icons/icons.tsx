@@ -35,6 +35,14 @@ export const IconChevronDown = make(['m6 9 6 6 6-6']);
 export const IconChevronUp = make(['m18 15-6-6-6 6']);
 export const IconChevronLeft = make(['m15 18-6-6 6-6']);
 export const IconChevronRight = make(['m9 18 6-6-6-6']);
+export const IconMore = make(
+  [
+    'M5 10a2 2 0 1 1 0 4a2 2 0 1 1 0-4z',
+    'M12 10a2 2 0 1 1 0 4a2 2 0 1 1 0-4z',
+    'M19 10a2 2 0 1 1 0 4a2 2 0 1 1 0-4z',
+  ],
+  true
+);
 export const IconWrench = make([
   'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z',
 ]);
