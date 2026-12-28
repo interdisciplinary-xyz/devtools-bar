@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "additionalDirectories": [
+      "/Users/michaldopieralski/Code/youtube-manager",
+      "/Users/michaldopieralski/Code/respect.click",
+      "/Users/michaldopieralski/Code/empatalk-app"
+    ],
+    "allow": [
+      "Bash(node tools/inventory.mjs:*)",
+      "Bash(node tools/check-not-shipped.mjs:*)",
+      "Bash(git -C /Users/michaldopieralski/Code/youtube-manager status:*)",
+      "Bash(git -C /Users/michaldopieralski/Code/respect.click status:*)",
+      "Bash(git -C /Users/michaldopieralski/Code/empatalk-app status:*)",
+      "Bash(git -C /Users/michaldopieralski/Code/youtube-manager diff:*)",
+      "Bash(git -C /Users/michaldopieralski/Code/respect.click diff:*)",
+      "Bash(git -C /Users/michaldopieralski/Code/empatalk-app diff:*)",
+      "Bash(git -C /Users/michaldopieralski/Code/youtube-manager log:*)",
+      "Bash(git -C /Users/michaldopieralski/Code/respect.click log:*)",
+      "Bash(git -C /Users/michaldopieralski/Code/empatalk-app log:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Read(**/.env.local)",
+      "Read(**/.env.backup)",
+      "Read(**/.env.production*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-consumer-repos.mjs"
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pr-base.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "devtools-bar-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.6.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm -C apps/playground dev",
+    "build": "pnpm -C apps/playground build",
+    "start": "pnpm -C apps/playground start",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "check:not-shipped": "node tools/check-not-shipped.mjs --dir apps/playground/.next",
+    "inventory": "node tools/inventory.mjs",
+    "prepare": "husky",
+    "commitlint": "commitlint --edit",
+    "test:harness": "node --test tools/harness/pr-base.test.mjs",
+    "gate": "pnpm typecheck && pnpm test && pnpm test:harness",
+    "release": "commit-and-tag-version"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.8.0",
+    "@commitlint/config-conventional": "^19.8.0",
+    "commit-and-tag-version": "^12.5.0",
+    "husky": "^9.1.7"
+  }
+}

@@ -1,0 +1,2 @@
+# The local gate (docs/process/release-manager.md). A run from before the last merge covers nothing.
+pnpm gate
