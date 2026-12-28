@@ -1,5 +1,7 @@
-import 'server-only';
-
+// Server-only by its `next/headers` import: Next refuses to bundle it into a
+// client component. No `import 'server-only'`: that package throws in every
+// runtime but a React Server Components build, so each consumer's unit tests
+// would need a stub just to import this entry point.
 import { cookies, headers } from 'next/headers';
 
 import {
