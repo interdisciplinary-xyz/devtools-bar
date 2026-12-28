@@ -55,6 +55,8 @@ export type PendingRouteNavigation = {
 };
 
 export type RouteMapState = {
+  /** The storage key `map` was read from (see `getState` in route-map.ts). */
+  loadedKey: string;
   map: RouteMap;
   listeners: Set<() => void>;
   /** Request-log entry ids already folded in (per document). */

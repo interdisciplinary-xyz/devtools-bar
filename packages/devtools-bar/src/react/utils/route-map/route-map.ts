@@ -18,35 +18,65 @@ import {
   withVisit,
 } from './route-map.utils';
 
-const readStored = (): string | null => {
+const storageKey = (): string =>
+  getDevtoolsBarConfig().storageKeys.local.ROUTE_MAP;
+
+const readStored = (key: string): string | null => {
   try {
-    return localStorage.getItem(
-      getDevtoolsBarConfig().storageKeys.local.ROUTE_MAP
-    );
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 };
 
+/**
+ * The run is installed at module load, BEFORE `DevtoolsBar` has rendered and
+ * called `configureDevtoolsBar()`, so it first loads from the default
+ * prefix's key. When the host's `storagePrefix` takes effect the key changes:
+ * reload the run from the right key and fold this page's requests into it
+ * again, instead of starting every full page load from an empty run and then
+ * overwriting the host's stored one.
+ */
 const getState = (): RouteMapState => {
   const holder = window as unknown as Record<symbol, RouteMapState>;
+  const key = storageKey();
   holder[ROUTE_MAP_GLOBAL_KEY] ??= {
-    map: parseRouteMap(readStored(), Date.now()),
+    map: parseRouteMap(readStored(key), Date.now()),
+    loadedKey: key,
     listeners: new Set(),
     recordedIds: new Set(),
     installed: false,
     saveTimer: null,
     storageError: false,
   };
-  return holder[ROUTE_MAP_GLOBAL_KEY];
+  const state = holder[ROUTE_MAP_GLOBAL_KEY];
+  if (state.loadedKey !== key) {
+    if (state.saveTimer) {
+      clearTimeout(state.saveTimer);
+      state.saveTimer = null;
+    }
+    state.loadedKey = key;
+    state.map = parseRouteMap(readStored(key), Date.now());
+    state.recordedIds = new Set();
+    // Not synchronously: this can run inside a React snapshot read.
+    queueMicrotask(() => {
+      if (state.installed) {
+        ingestRequests();
+      }
+      state.listeners.forEach((listener) => listener());
+    });
+  }
+  return state;
 };
 
 const save = (state: RouteMapState) => {
+  // Loaded under a key the host has since replaced: the next read reloads
+  // from the right one; writing now would leave a stray default-prefix key.
+  if (state.loadedKey !== storageKey()) {
+    return;
+  }
   try {
-    localStorage.setItem(
-      getDevtoolsBarConfig().storageKeys.local.ROUTE_MAP,
-      JSON.stringify(state.map)
-    );
+    localStorage.setItem(state.loadedKey, JSON.stringify(state.map));
     state.storageError = false;
   } catch {
     state.storageError = true;
