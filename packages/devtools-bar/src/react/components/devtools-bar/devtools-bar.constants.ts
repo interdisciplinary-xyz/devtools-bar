@@ -81,9 +81,10 @@ export type DevtoolsBarFeatures = {
 };
 
 /**
- * Which page shell the bar is in. Only changes the inset/gutter (via CSS),
- * never behaviour: youdesc's `/app` content starts beside a sidebar, the
- * public site at the page edge, and Payload's `/admin` has its own chrome.
+ * Which page shell the bar is in: youdesc's `/app` (content beside a
+ * sidebar), the public `site`, or Payload's `/admin`. The bar itself does
+ * nothing with it except expose it as `data-shell` on the root, for host
+ * CSS and tests. Line `dev` up with the content edge through `insetStart`.
  */
 export type DevtoolsBarShell = 'site' | 'app' | 'admin';
 

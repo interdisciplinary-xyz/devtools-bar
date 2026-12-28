@@ -25,7 +25,8 @@ const loadInventory = (): Promise<RouteInventoryState> => {
   )
     .then(async (response): Promise<RouteInventoryState> => {
       if (!response.ok) {
-        // 404 = no custom server (plain `next dev`); 500 carries a reason.
+        // 404 = the node half isn't mounted (no custom server.js with
+        // `withDevRequestLog`, e.g. plain `next dev`); 500 carries a reason.
         const body = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
@@ -35,7 +36,7 @@ const loadInventory = (): Promise<RouteInventoryState> => {
           reason:
             body?.error ??
             (response.status === 404
-              ? 'not served — run pnpm start:dev (custom server.js)'
+              ? "not served — this app doesn't mount @interdisciplinary/devtools-bar/node"
               : `HTTP ${response.status}`),
         };
       }

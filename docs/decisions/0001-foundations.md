@@ -58,7 +58,10 @@ other two apps' current behaviour, which some of their existing e2e/a11y tests r
 
 ### D4. Distribution. **OPEN: owner decides**
 
-- (a) A pnpm git dependency, `github:interdisciplinary-xyz/devtools-bar#v1.2.0`. This is the simplest.
+- (a) A pnpm git dependency,
+  `github:interdisciplinary-xyz/devtools-bar#v0.1.0&path:/packages/devtools-bar`. This is the simplest.
+  The `&path:/packages/devtools-bar` selector (pnpm ≥ 9) is required: this repo is a workspace, and a
+  bare `github:interdisciplinary-xyz/devtools-bar#v0.1.0` installs the workspace root, not the package.
   Vercel needs read access to the repo.
 - (b) GitHub Packages (a private npm scope). This gives proper semver ranges. Every consumer and Vercel
   needs an `NPM_TOKEN`.

@@ -14,7 +14,8 @@ description: >-
 1. Branch: each app uses `feat → scope/vX.Y.Z → release → main` (its `docs/process/release-manager.md`).
    Cut `feat/devtools-bar` from the app's **current `scope/vX.Y.Z`** and PR into it. Never into `main` or `release/*`.
 2. Dependency: a tagged devtools-bar release (ADR 0001 D4), for example
-   `github:interdisciplinary-xyz/devtools-bar#vX.Y.Z&path:packages/devtools-bar`. Before a tag exists,
+   `github:interdisciplinary-xyz/devtools-bar#vX.Y.Z&path:/packages/devtools-bar` (pnpm ≥ 9; without
+   `&path:` pnpm installs the workspace root). Before a tag exists,
    iterate with `pnpm link ~/Code/devtools-bar/packages/devtools-bar` and **don't commit the link**.
 3. Next: add the package to `transpilePackages` if it ships TS source, and import
    `@interdisciplinary/devtools-bar/styles.css` once in each shell's root layout.

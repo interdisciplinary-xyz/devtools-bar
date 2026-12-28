@@ -2,8 +2,8 @@
  * "Is this request from the developer's own machine?" — the gate for the
  * dev toolbar and the `/__dev/*` endpoints.
  *
- * `pnpm start:dev` runs Portless with `--lan`, so other devices on the
- * network can open `https://myapp.local`. Portless proxies them in from
+ * A host that runs Portless with `--lan` (empatalk's `pnpm start:dev`) lets
+ * other devices on the network open `https://myapp.local`. Portless proxies them in from
  * 127.0.0.1, which makes the socket address useless on its own: every
  * request looks loopback. Portless APPENDS the real peer to
  * `X-Forwarded-For`, so the last entry is trustworthy even if a client
