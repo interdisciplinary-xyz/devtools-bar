@@ -20,7 +20,7 @@ and `src/next/gate.ts` (the gate). This page summarises them. Change both togeth
 | `…/react` | `'use client'` | `<DevtoolsBar>`, `DEVTOOLS_BAR_TEST_IDS`, `DEFAULT_BREAKPOINTS`, `isLocalHostname`, types |
 | `…/react/lazy` | `'use client'` | `<DevtoolsBarLazy>`: the bar in its own chunk (`next/dynamic`, `ssr: false`) |
 | `…/next` | server | `shouldRenderDevtoolsBar(opts)`, `explainDevtoolsBarGate(opts)` (with a reason), pure `decideDevtoolsBar(input, opts)` |
-| `…/node` | plain Node | `withDevRequestLog(handler, { port, appDir, localeSegment? })`, `withDevWarmUp(handler, { port, path })` for a custom `server.js` |
+| `…/node` | plain Node | `withDevRequestLog(handler, { port, appDir, localeSegment? })`, `withDevWarmUp(handler, { port, path })` for a custom `server.js`. Both install nothing unless `NODE_ENV === 'development'` when called, and then answer 404 to `/__dev/*` |
 | `…/styles.css` | CSS | scoped under `[data-devtools-bar]`, themable through `--dtb-*` variables |
 | `…/markers.json` | JSON | string literals that only the bar contains, for `tools/check-not-shipped.mjs` |
 
@@ -53,11 +53,18 @@ type DevtoolsBarProps = {
 1. `isTest && !showInTests` → hidden
 2. cookie `devtools_bar=off`, or any of `legacyOptOutCookies` (respect.click: `dev-bar`) `=off` → hidden
 3. `NODE_ENV === 'development'`:
-   - `localClient: 'header'`: shown only with `x-dev-local-client: 1`, which the node half sets after
-     stripping any client copy. LAN-safe behind Portless `--lan`.
+   - `localClient: 'header'`: shown only when `x-dev-local-client` equals the node half's per-process
+     token. `./node` generates it when it loads, puts it in `process.env.DEVTOOLS_BAR_LOCAL_TOKEN`
+     (`DEV_LOCAL_CLIENT_TOKEN_ENV`), strips any client copy of the header and sets it on requests from
+     this machine. No node half (plain `next dev`) → no token → hidden. LAN-safe behind Portless `--lan`.
    - `localClient: 'host'` (default): shown when `Host` is local (`localhost`, `127.0.0.0/8`, `[::1]`, `*.local`, `*.localhost`).
 4. Production build: `mode: 'dev-only'` (default) → hidden. `mode: 'dev-or-local-host'` → shown only on
-   loopback, or on `extraLocalHostnames` (youdesc: `youdesc.local`).
+   loopback, or on `extraLocalHostnames` (youdesc: `youdesc.local`). This trusts the client-written `Host`
+   header, so it is only safe where something in front routes by Host (Vercel). It does **not** protect a
+   `next start` that a LAN can reach directly: anyone there can send `Host: localhost`.
+
+The `Host` header is parsed strictly (`name[:port]` or `[ipv6][:port]`); anything else, such as
+`[::1].evil.com` or `localhost:3000@evil.com`, counts as no host and is hidden.
 `X-Forwarded-Host` is never read. The client bar also renders nothing until it has mounted and seen a local hostname.
 
 ## Storage keys

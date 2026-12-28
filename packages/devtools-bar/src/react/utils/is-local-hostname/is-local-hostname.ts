@@ -20,16 +20,26 @@ export function isLocalHostname(hostname: string): boolean {
   );
 }
 
+const BRACKETED_HOST = /^\[([0-9a-f:.]+)\](?::\d+)?$/;
+const PLAIN_HOST = /^([^:[\]@,\s/]+)(?::\d+)?$/;
+
 /**
  * The hostname of a `Host` header value, without its port or a trailing dot.
  * `[::1]:3000` → `[::1]`, `localhost:3000` → `localhost`.
+ *
+ * Strict, and fails closed: anything that isn't exactly `name[:port]` or
+ * `[ipv6][:port]` (`[::1].evil.com`, `[::1]evil:80`,
+ * `localhost:3000@evil.com`, `a,b`) comes out as `''`, which no gate trusts.
  */
 export function hostnameOfHostHeader(host: string | null | undefined): string {
   if (typeof host !== 'string') {
     return '';
   }
   const h = host.trim().toLowerCase();
-  return (
-    h.startsWith('[') ? h.slice(0, h.indexOf(']') + 1) : (h.split(':')[0] ?? '')
-  ).replace(/\.$/, '');
+  const bracketed = BRACKETED_HOST.exec(h);
+  if (bracketed) {
+    return `[${bracketed[1]}]`;
+  }
+  const plain = PLAIN_HOST.exec(h);
+  return plain?.[1] ? plain[1].replace(/\.$/, '') : '';
 }

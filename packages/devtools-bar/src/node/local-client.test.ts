@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEV_LOCAL_CLIENT_HEADER } from '../protocol.js';
+import {
+  DEV_LOCAL_CLIENT_HEADER,
+  DEV_LOCAL_CLIENT_TOKEN_ENV,
+} from '../protocol.js';
 import {
   clientAddress,
   isLocalClient,
@@ -53,12 +56,28 @@ describe('dev-server local-client gate', () => {
   it('marks local requests and strips a forged marker from LAN ones', () => {
     const local = request('127.0.0.1');
     markLocalClient(local);
-    expect(local.headers[DEV_LOCAL_CLIENT_HEADER]).toBe('1');
+    expect(local.headers[DEV_LOCAL_CLIENT_HEADER]).toBe(
+      process.env[DEV_LOCAL_CLIENT_TOKEN_ENV]
+    );
 
     const lan = request('127.0.0.1', {
       'x-forwarded-for': '192.168.0.23',
       [DEV_LOCAL_CLIENT_HEADER]: '1',
     });
+    markLocalClient(lan);
+    expect(lan.headers[DEV_LOCAL_CLIENT_HEADER]).toBeUndefined();
+  });
+
+  it('marks with a random per-process token, never a guessable constant', () => {
+    const token = process.env[DEV_LOCAL_CLIENT_TOKEN_ENV];
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    const local = request('::1', { [DEV_LOCAL_CLIENT_HEADER]: '1' });
+    markLocalClient(local);
+    expect(local.headers[DEV_LOCAL_CLIENT_HEADER]).toBe(token);
+  });
+
+  it('strips a forged marker even when it guesses the token format', () => {
+    const lan = request('192.168.0.23', { [DEV_LOCAL_CLIENT_HEADER]: 'f'.repeat(64) });
     markLocalClient(lan);
     expect(lan.headers[DEV_LOCAL_CLIENT_HEADER]).toBeUndefined();
   });

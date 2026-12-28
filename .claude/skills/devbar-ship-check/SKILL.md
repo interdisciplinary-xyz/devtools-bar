@@ -15,7 +15,8 @@ description: >-
 | --- | --- | --- |
 | `next dev`, browser on the same machine | **shown** | run the app's dev server, open localhost |
 | `next dev`, another device on the LAN (Portless `--lan`) | hidden | request with a LAN IP Host. The node half must not set the local-client header |
-| `next dev`, client sends `x-dev-local-client: 1` from the LAN | hidden | the header is stripped before marking |
+| `next dev`, client sends `x-dev-local-client: 1` from the LAN | hidden | the header is stripped before marking, and only the per-process token counts |
+| plain `next dev -H 0.0.0.0` (no node half), LAN client sends the header | hidden | no `DEVTOOLS_BAR_LOCAL_TOKEN` in the env → `header` mode shows nothing |
 | local `next start`, localhost | `dev-only` hidden / `dev-or-local-host` shown | depends on the app's gate mode (ADR 0001 D3) |
 | local `next start`, `Host: evil.com` + `X-Forwarded-Host: localhost` | hidden | XFH must never be trusted |
 | Vercel preview or production | **hidden** | open the deployment; there's no `[data-devtools-bar]` in the DOM |

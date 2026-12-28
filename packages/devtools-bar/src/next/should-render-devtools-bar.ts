@@ -1,6 +1,11 @@
+import 'server-only';
+
 import { cookies, headers } from 'next/headers';
 
-import { DEV_LOCAL_CLIENT_HEADER } from '../protocol.js';
+import {
+  DEV_LOCAL_CLIENT_HEADER,
+  DEV_LOCAL_CLIENT_TOKEN_ENV,
+} from '../protocol.js';
 import {
   decideDevtoolsBar,
   type DevtoolsBarGateDecision,
@@ -14,7 +19,8 @@ import {
  *   if (await shouldRenderDevtoolsBar({ mode: 'dev-only' })) { … }
  *
  * `NODE_ENV` is inlined at build time, so in `dev-only` mode a production
- * build short-circuits without reading a header.
+ * build short-circuits without reading a header. Reads `Host`, the
+ * local-client header and cookies; never `X-Forwarded-Host`.
  */
 export async function explainDevtoolsBarGate(
   options: DevtoolsBarGateOptions = {}
@@ -29,6 +35,8 @@ export async function explainDevtoolsBarGate(
       nodeEnv,
       host: h.get('host'),
       localClientHeader: h.get(DEV_LOCAL_CLIENT_HEADER),
+      // Set by the node half when it loads (`./node`), in this process.
+      localClientToken: process.env[DEV_LOCAL_CLIENT_TOKEN_ENV],
       cookie: (name) => c.get(name)?.value,
     },
     options

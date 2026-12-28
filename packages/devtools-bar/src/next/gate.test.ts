@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { decideDevtoolsBar, type DevtoolsBarGateInput } from './gate';
 
+const TOKEN = 'a'.repeat(64);
+
 const input = (over: Partial<DevtoolsBarGateInput> & { cookies?: Record<string, string> } = {}): DevtoolsBarGateInput => ({
   nodeEnv: 'development',
   host: 'localhost:3000',
   localClientHeader: null,
+  localClientToken: TOKEN,
   cookie: (name) => over.cookies?.[name],
   ...over,
 });
@@ -20,16 +23,47 @@ describe('decideDevtoolsBar', () => {
       'shows on local host %s',
       (host) => expect(decideDevtoolsBar(input({ host })).render).toBe(true)
     );
-    it.each(['192.168.1.20:3000', 'example.com', 'localhost.evil.com', ''])(
+    it.each([
+      '192.168.1.20:3000',
+      'example.com',
+      'localhost.evil.com',
+      '',
+      // A loose Host parser read each of these as local.
+      '[::1].evil.com',
+      '[::1]evil:80',
+      'localhost:3000@evil.com',
+      '127.0.0.1.nip.io',
+    ])(
       'hides on non-local host %s',
       (host) => expect(decideDevtoolsBar(input({ host })).render).toBe(false)
     );
     it('header mode: needs the node-half mark, whatever the Host says', () => {
       const opts = { localClient: 'header' as const };
       expect(decideDevtoolsBar(input(), opts).render).toBe(false);
-      expect(decideDevtoolsBar(input({ localClientHeader: '1' }), opts).render).toBe(true);
+      expect(decideDevtoolsBar(input({ localClientHeader: TOKEN }), opts).render).toBe(true);
       // LAN device on Portless `myapp.local`: the node half never marks it.
       expect(decideDevtoolsBar(input({ host: 'myapp.local' }), opts).render).toBe(false);
+    });
+    it('header mode: a forged constant or wrong token is not the mark', () => {
+      const opts = { localClient: 'header' as const };
+      for (const forged of ['1', 'true', 'b'.repeat(64), `${TOKEN}x`, TOKEN.slice(1)]) {
+        expect(decideDevtoolsBar(input({ localClientHeader: forged }), opts).render).toBe(false);
+      }
+    });
+    it('header mode: without the node half (no token) nothing is local', () => {
+      // Plain `next dev -H 0.0.0.0`: a LAN client sends the header itself.
+      const opts = { localClient: 'header' as const };
+      for (const localClientToken of [undefined, null, '']) {
+        expect(
+          decideDevtoolsBar(input({ localClientToken, localClientHeader: '1' }), opts).render
+        ).toBe(false);
+        expect(
+          decideDevtoolsBar(input({ localClientToken, localClientHeader: '' }), opts).render
+        ).toBe(false);
+      }
+    });
+    it('host mode: x.localhost is local under next dev', () => {
+      expect(decideDevtoolsBar(input({ host: 'x.localhost:3000' })).render).toBe(true);
     });
   });
 
@@ -47,10 +81,35 @@ describe('decideDevtoolsBar', () => {
       'dev-or-local-host: shown on loopback %s',
       (host) => expect(decideDevtoolsBar(prod(host), { mode: 'dev-or-local-host' }).render).toBe(true)
     );
-    it.each(['respect.click', 'myapp-git-main.vercel.app', 'myapp.local', '10.0.0.4'])(
+    it.each([
+      'respect.click',
+      'myapp-git-main.vercel.app',
+      'myapp.local',
+      '10.0.0.4',
+      'localhost.evil.com',
+      'x.localhost',
+      '127.0.0.1.nip.io',
+      '[::1].evil.com',
+      '[::1]evil:80',
+      'localhost:3000@evil.com',
+    ])(
       'dev-or-local-host: hidden on %s',
       (host) => expect(decideDevtoolsBar(prod(host), { mode: 'dev-or-local-host' }).render).toBe(false)
     );
+    it('dev-or-local-host: a forged local-client header does not beat a remote Host', () => {
+      expect(
+        decideDevtoolsBar(
+          input({ nodeEnv: 'production', localClientHeader: '1', host: 'evil.com' }),
+          { mode: 'dev-or-local-host' }
+        ).render
+      ).toBe(false);
+      expect(
+        decideDevtoolsBar(
+          input({ nodeEnv: 'production', localClientHeader: TOKEN, host: 'evil.com' }),
+          { mode: 'dev-or-local-host', localClient: 'header' }
+        ).render
+      ).toBe(false);
+    });
     it('dev-or-local-host: extra local hostnames are opt-in', () => {
       expect(
         decideDevtoolsBar(prod('youdesc.local'), { mode: 'dev-or-local-host', extraLocalHostnames: ['youdesc.local'] }).render

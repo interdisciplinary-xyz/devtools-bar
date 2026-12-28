@@ -8,17 +8,27 @@
  * the Node half (and through it this file) with plain `node`, outside the
  * Next build, so there is no TS loader at runtime.
  *
- * `scripts/tools/check-devtools-bar-not-shipped.mjs` scans the production
- * client bundle for these strings — keep its MARKERS in step with them.
+ * `tools/check-not-shipped.mjs` scans a production client bundle for the
+ * string literals listed in the package's `markers.json`. That file is the
+ * source: when a literal here changes, update `markers.json` with it.
  */
 
 /**
- * Set to `1` by the dev server (`./node/local-client.js`) on requests that
- * come from this machine — never on requests from other LAN devices reaching
- * the Portless `--lan` host. Any client-sent copy is stripped first, so it
- * can't be forged. Read by `shouldRenderDevtoolsBar()` (`./next`).
+ * Set by the dev server (`./node/local-client.js`) on requests that come from
+ * this machine — never on requests from other LAN devices reaching the
+ * Portless `--lan` host. Any client-sent copy is stripped first. Its value is
+ * the per-process token in `process.env[DEV_LOCAL_CLIENT_TOKEN_ENV]`, so a
+ * client can't forge it even where the node half isn't in front (plain
+ * `next dev -H 0.0.0.0`). Read by `shouldRenderDevtoolsBar()` (`./next`).
  */
 export const DEV_LOCAL_CLIENT_HEADER = 'x-dev-local-client';
+
+/**
+ * The `process.env` key holding the random token the node half generates when
+ * it loads. Next's server runs in the custom server's process, so the gate
+ * reads the same value. Not set → the gate treats no request as local.
+ */
+export const DEV_LOCAL_CLIENT_TOKEN_ENV = 'DEVTOOLS_BAR_LOCAL_TOKEN';
 
 /** Every dev-server endpoint lives under this prefix (local clients only). */
 export const DEV_PATH_PREFIX = '/__dev/';
