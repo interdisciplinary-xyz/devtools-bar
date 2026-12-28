@@ -76,6 +76,8 @@ const safeStorage = (): Storage | undefined => {
  * `aria-expanded`, full-height 44px targets, status/locale slots), and
  * respect.click's `devOnly` links.
  */
+const NO_EXTRA_HOSTNAMES: readonly string[] = [];
+
 export const DevtoolsBar = ({
   appId,
   brandLabel,
@@ -95,6 +97,7 @@ export const DevtoolsBar = ({
   spacer = true,
   zIndex = DEVTOOLS_BAR_Z_INDEX,
   reserveNextIndicator = IS_DEVELOPMENT,
+  extraLocalHostnames = NO_EXTRA_HOSTNAMES,
 }: DevtoolsBarProps) => {
   // First, before any hook or child reads storage keys / locale prefixes.
   configureDevtoolsBar({ storagePrefix, locales, defaultLocale });
@@ -131,7 +134,9 @@ export const DevtoolsBar = ({
   const autoplay = useRouteAutoplayState();
 
   useEffect(() => {
-    setIsLocal(isLocalHostname(window.location.hostname));
+    setIsLocal(
+      isLocalHostname(window.location.hostname, extraLocalHostnames)
+    );
     setFolded(
       readFolded(
         safeStorage(),

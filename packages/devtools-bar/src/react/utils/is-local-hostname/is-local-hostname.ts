@@ -10,9 +10,13 @@ const LOCAL_HOSTNAMES = new Set(['localhost', '[::1]', '::1']);
 
 const LOOPBACK_V4 = /^127(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 
-export function isLocalHostname(hostname: string): boolean {
+export function isLocalHostname(
+  hostname: string,
+  extraLocalHostnames: readonly string[] = []
+): boolean {
   const host = hostname.trim().toLowerCase().replace(/\.$/, '');
   return (
+    extraLocalHostnames.some((name) => name.trim().toLowerCase() === host) ||
     LOCAL_HOSTNAMES.has(host) ||
     LOOPBACK_V4.test(host) ||
     host.endsWith('.localhost') ||

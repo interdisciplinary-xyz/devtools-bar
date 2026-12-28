@@ -135,4 +135,12 @@ export type DevtoolsBarProps = {
    * badge (`devIndicators` in next.config).
    */
   reserveNextIndicator?: boolean;
+  /**
+   * The same list as the server gate's `extraLocalHostnames`. The bar also
+   * checks `window.location.hostname` before drawing, and that check knows
+   * only loopback, `*.local` and `*.localhost`: a name outside those (e.g.
+   * `myapp.test`) must be passed here too, or the gate says yes and the bar
+   * draws nothing.
+   */
+  extraLocalHostnames?: readonly string[];
 };

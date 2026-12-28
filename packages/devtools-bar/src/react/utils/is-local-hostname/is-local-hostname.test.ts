@@ -53,3 +53,11 @@ describe('hostnameOfHostHeader', () => {
     expect(hostnameOfHostHeader(undefined)).toBe('');
   });
 });
+
+describe('isLocalHostname with extraLocalHostnames', () => {
+  it('accepts exactly the listed names, case-insensitively', () => {
+    expect(isLocalHostname('myapp.test')).toBe(false);
+    expect(isLocalHostname('MyApp.Test', ['myapp.test'])).toBe(true);
+    expect(isLocalHostname('evil.myapp.test', ['myapp.test'])).toBe(false);
+  });
+});

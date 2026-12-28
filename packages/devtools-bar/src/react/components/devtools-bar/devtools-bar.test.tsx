@@ -47,6 +47,21 @@ describe('<DevtoolsBar> (DOM)', () => {
     expect(q(`[data-testid='${DEVTOOLS_BAR_TEST_IDS.ROOT}']`)).not.toBeNull();
   });
 
+  it('renders on a host the app trusts through extraLocalHostnames only', async () => {
+    const happyDOM = (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM;
+    happyDOM.setURL('http://myapp.test/');
+    try {
+      await render(<DevtoolsBar appId='app' links={[]} />);
+      expect(q(`[data-testid='${DEVTOOLS_BAR_TEST_IDS.ROOT}']`)).toBeNull();
+      await act(async () => root.unmount());
+      root = createRoot(container);
+      await render(<DevtoolsBar appId='app' links={[]} extraLocalHostnames={['myapp.test']} />);
+      expect(q(`[data-testid='${DEVTOOLS_BAR_TEST_IDS.ROOT}']`)).not.toBeNull();
+    } finally {
+      happyDOM.setURL('http://localhost/');
+    }
+  });
+
   it('folding with the end "Fold developer tools" button moves focus to the toggle', async () => {
     await render(<DevtoolsBar appId='app' links={[{ href: '/a', label: 'A' }]} />);
     const fold = q<HTMLButtonElement>("[aria-label='Fold developer tools']");
