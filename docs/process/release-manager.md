@@ -99,7 +99,7 @@ never by hand.
 ```bash
 pnpm gate        # typecheck (package + playground), package unit tests, pr-base rule tests
 pnpm build       # playground production build
-node tools/check-not-shipped.mjs --dir apps/playground/.next   # read per the gate mode, see the devbar-ship-check skill
+node tools/check-not-shipped.mjs --dir apps/playground/.next --allow-lazy   # on-demand chunks only (devbar-ship-check skill)
 ```
 
 `.husky/pre-push` runs `pnpm gate`. Quote the SHA with every result: a run from before the last merge

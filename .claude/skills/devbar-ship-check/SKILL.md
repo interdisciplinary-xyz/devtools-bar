@@ -29,12 +29,17 @@ Unit-test the gate function with these inputs as a table. Prove the browser cell
 
 ```bash
 pnpm -C <repo> build            # the user or integrator runs this; read-only agents don't
-node tools/check-not-shipped.mjs --app <app>
+node tools/check-not-shipped.mjs --app <app>                # dev-only apps (empatalk)
+node tools/check-not-shipped.mjs --app <app> --allow-lazy   # dev-or-local-host apps (youdesc, respect.click)
 ```
 
-- `dev-only` apps: must exit 0.
-- `dev-or-local-host` apps: hits are allowed **only** in lazy chunks. Check that no entry or layout chunk
-  contains a marker: `grep -l` the hit files in `.next/app-build-manifest.json` / `build-manifest.json` root entries.
+- `dev-only` apps: must exit 0 with no flag: the build holds nothing of the bar.
+- `dev-or-local-host` apps: hits are allowed **only** in on-demand chunks. `--allow-lazy` checks that for
+  you: a hit file referenced by any manifest except `react-loadable-manifest.json` (the `next/dynamic`
+  list) loads with a page and fails the check.
+- `.css` is scanned too, for the package's internal `.dtb-*` classes (a host's own
+  `[data-devtools-bar]` hook rules are fine). Import `styles.css` only in the lazy adapter: an import in a
+  layout ships the whole stylesheet to every visitor, which is exactly what this caught in the playground.
 - The script refuses a dev `.next` (no `BUILD_ID`) on purpose.
 
 ## 3. Dev endpoints
