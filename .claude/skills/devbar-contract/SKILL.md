@@ -7,51 +7,58 @@ description: >-
   changes it, together with an ADR.
 ---
 
-# devtools-bar contract (draft v0, following ADR 0001)
+# devtools-bar contract (v0.1.0, implemented in `packages/devtools-bar`)
 
-Items marked **⟂** depend on an open ADR decision. Don't build them yet.
+The source of truth is the code: `src/react/components/devtools-bar/devtools-bar.constants.ts` (props)
+and `src/next/gate.ts` (the gate). This page summarises them. Change both together, with an ADR.
 
 ## Entry points
 
 | export | runtime | contents |
 | --- | --- | --- |
-| `@interdisciplinary/devtools-bar/protocol` | plain ESM JS + JSDoc | header names, `/__dev/*` paths, `createDevStorageKeys(prefix)`, test ids |
-| `…/react` | `'use client'` | `<DevtoolsBar>` and its parts (`RequestLogger`, `RouteMap`, `DevtoolsSwitch`) |
-| `…/next` | server-only | `shouldRenderDevtoolsBar(opts)`, `<DevtoolsBarSlot>` (server wrapper, lazy-loads the client bar) |
-| `…/node` | plain Node | dev-server middleware: local-client marking, request log, route inventory, warm-up |
+| `@interdisciplinary/devtools-bar/protocol` | plain ESM JS + JSDoc | header names, `/__dev/*` paths, `createDevStorageKeys(prefix)`, opt-out cookie name |
+| `…/react` | `'use client'` | `<DevtoolsBar>`, `DEVTOOLS_BAR_TEST_IDS`, `DEFAULT_BREAKPOINTS`, `isLocalHostname`, types |
+| `…/react/lazy` | `'use client'` | `<DevtoolsBarLazy>`: the bar in its own chunk (`next/dynamic`, `ssr: false`) |
+| `…/next` | server | `shouldRenderDevtoolsBar(opts)`, `explainDevtoolsBarGate(opts)` (with a reason), pure `decideDevtoolsBar(input, opts)` |
+| `…/node` | plain Node | `withDevRequestLog(handler, { port, appDir, localeSegment? })`, `withDevWarmUp(handler, { port, path })` for a custom `server.js` |
 | `…/styles.css` | CSS | scoped under `[data-devtools-bar]`, themable through `--dtb-*` variables |
+| `…/markers.json` | JSON | string literals that only the bar contains, for `tools/check-not-shipped.mjs` |
 
 ## `<DevtoolsBar>` props
 
 ```ts
 type DevtoolsBarProps = {
-  appId: string;                    // 'youdesc' | 'respect.click' | 'empatalk'; shown, and used in storage keys
-  links: DevtoolsLink[];            // { href, label, devOnly?, newTab? }
-  storagePrefix?: string;           // default 'dev_'
-  legacyKeys?: { folded?: string }; // read once on mount, then migrated to the new key
-  legacyCookies?: string[];         // extra opt-out cookie names (value `off`), read by the server gate
-  user?: { email: string; plan?: string; role?: string } | null;
-  locale?: { current: string; all: readonly string[]; default: string };
-  switches?: DevtoolsSwitch[];      // { id, label, value, options[], onChange }; e.g. empatalk's release stage
-  slots?: { status?: ReactNode; locale?: ReactNode; end?: ReactNode }; // pre-rendered server components
-  features?: { requestLogger?: boolean; routeMap?: boolean; viewport?: boolean }; // default true when the node half is mounted
-  placement?: { shell?: 'site' | 'app' | 'admin' }; // only for the inset/gutter, never for behaviour
+  appId: string;                      // shown in the info row
+  brandLabel?: string;
+  links: { label; href; devOnly?; newTab? }[];   // devOnly: hidden outside `next dev`
+  storagePrefix?: string;             // default 'dev_' → `<prefix>dev_toolbar_collapsed`, …
+  legacyFoldKeys?: { key; foldedValue }[];  // read once, migrated, removed
+  user?: { email?; plan?; role? } | null;   // omit to hide the readout
+  locale?: string; locales?: string[]; defaultLocale?: string;
+  switches?: { id; label; value; options[]; onChange }[];
+  slots?: { status?: ReactNode; locale?: ReactNode; end?: ReactNode };
+  features?: { viewport?; pathname?; user?; requestLogger?; routeMap? };  // logger default: NODE_ENV==='development'
+  breakpoints?: Record<string, number>;     // default Tailwind's sm..2xl
+  shell?: 'site' | 'app' | 'admin';
+  insetStart?: string;                // CSS length so `dev` lines up with the content edge
+  spacer?: boolean;                   // default true
+  zIndex?: number;                    // default 9998
+  reserveNextIndicator?: boolean;     // default true under `next dev`: room for Next's "N" badge
 };
 ```
 
 ## The render gate: exactly one
 
-`shouldRenderDevtoolsBar({ mode })` on the server. It returns `false` unless **all** of these hold:
-1. not the test runner (`isTest`), unless the app opts in for its dev-bar e2e
-2. no opt-out cookie `devtools_bar=off`, plus whatever legacy cookie names the app passes (`legacyCookies`). respect.click's
-   Playwright setup and `scripts/tools/screenshot-sections.mjs` set `dev-bar=off`, so that name must keep working.
-3. mode **⟂ (ADR 0001 D3)**:
-   - `dev-only`: `NODE_ENV === 'development'` (inlined at build time) **and** the `x-dev-local-client: 1`
-     header, which the node half sets and which strips any client-sent copy
-   - `dev-or-local-host`: the above, **or** a production build whose `Host` is a loopback or dev hostname
-     (`localhost`, `127.0.0.0/8`, `[::1]`, `<app>.local`). `X-Forwarded-Host` is never trusted.
-
-The client bar renders nothing until it has mounted. That keeps SSR and the first render identical.
+`decideDevtoolsBar(input, options)` fails closed, in this order:
+1. `isTest && !showInTests` → hidden
+2. cookie `devtools_bar=off`, or any of `legacyOptOutCookies` (respect.click: `dev-bar`) `=off` → hidden
+3. `NODE_ENV === 'development'`:
+   - `localClient: 'header'`: shown only with `x-dev-local-client: 1`, which the node half sets after
+     stripping any client copy. LAN-safe behind Portless `--lan`.
+   - `localClient: 'host'` (default): shown when `Host` is local (`localhost`, `127.0.0.0/8`, `[::1]`, `*.local`, `*.localhost`).
+4. Production build: `mode: 'dev-only'` (default) → hidden. `mode: 'dev-or-local-host'` → shown only on
+   loopback, or on `extraLocalHostnames` (youdesc: `youdesc.local`).
+`X-Forwarded-Host` is never read. The client bar also renders nothing until it has mounted and seen a local hostname.
 
 ## Storage keys
 
@@ -62,7 +69,7 @@ Legacy keys to migrate: youdesc `yt-manager:dev-bar-folded` (`'folded'|'open'`),
 
 ## Test ids (stable)
 
-`devtools-bar` (root), `devtools-bar-toggle`, `devtools-bar-link-<slug>`. The old ids `dev-bar` and
+`devtools-bar` (root), `devtools-bar-toggle`, `devtools-bar-link-<slug>`, `devtools-bar-switch-<id>`. The old ids `dev-bar` and
 `dev-bar-toggle` are used only by respect.click's unit specs (`dev-bar.spec.tsx`), not by e2e. Migrate the specs and drop the old ids, with no aliasing.
 
 ## a11y (all required)

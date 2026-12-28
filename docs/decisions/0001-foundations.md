@@ -1,6 +1,6 @@
 # 0001: Foundations of the unified devtools bar
 
-Status: **proposed** (needs the owner's decision on D3 and D4)
+Status: **proposed** (D1, D2 and D5 are implemented in v0.1.0. D3 is implemented as option (c), awaiting the owner's acceptance. D4 is open)
 Date: 2026-12-28
 Baseline: `docs/inventory.md`
 
@@ -49,6 +49,9 @@ Options:
   from "no markers" to "markers only in a chunk that nothing loads".
 - (c) Configurable per app: `gate: 'dev-only' | 'dev-or-local-host'`, with the leak check following the
   same setting.
+
+**Implemented in v0.1.0 as (c):** `mode` and `localClient` options on `decideDevtoolsBar`, with each app's
+settings in `apps/playground/src/devtools/profiles.ts`.
 
 Recommendation: **(c)** with `dev-only` as the default. It keeps empatalk's guarantee and keeps the
 other two apps' current behaviour, which some of their existing e2e/a11y tests rely on.
