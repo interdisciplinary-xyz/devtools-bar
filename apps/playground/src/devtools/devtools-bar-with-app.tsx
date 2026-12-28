@@ -1,5 +1,9 @@
 'use client';
 
+// In the lazy adapter, as in the apps: the stylesheet ships with the bar's
+// on-demand chunk, never with the pages (tools/check-not-shipped.mjs).
+import '@interdisciplinary/devtools-bar/styles.css';
+
 import {
   DevtoolsBar,
   type DevtoolsBarShell,

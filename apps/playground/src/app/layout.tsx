@@ -1,4 +1,3 @@
-import '@interdisciplinary/devtools-bar/styles.css';
 import './globals.css';
 
 import type { Metadata } from 'next';

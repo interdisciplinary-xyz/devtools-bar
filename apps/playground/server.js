@@ -12,7 +12,11 @@ import path from 'node:path';
 import next from 'next';
 
 const dev = process.env.NODE_ENV !== 'production';
-const hostname = process.env.HOST || '0.0.0.0';
+// Loopback by default. Its profiles use the `dev-or-local-host` gate, which in
+// a production build trusts the Host header: a `pnpm start` a LAN can reach
+// would show the bar to anyone sending `Host: localhost` (see gate.ts). Set
+// HOST=0.0.0.0 only to test from another device, and only under `pnpm dev`.
+const hostname = process.env.HOST || '127.0.0.1';
 const port = parseInt(process.env.PORT || '3100', 10);
 
 const app = next({ dev, hostname, port });
