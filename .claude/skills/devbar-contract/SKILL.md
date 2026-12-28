@@ -67,6 +67,15 @@ Through `createDevStorageKeys(prefix)`: `dev_toolbar_collapsed`, `dev_toolbar_lo
 Legacy keys to migrate: youdesc `yt-manager:dev-bar-folded` (`'folded'|'open'`), respect.click
 `dev-bar` (`LOCAL_STORAGE_KEYS.DEV_BAR`, `'folded'|'open'`), empatalk `empatalk_` prefix (`'1'|'0'`).
 
+## Public DOM hooks (stable, for host CSS)
+
+- `[data-devtools-bar]`: the root `<nav>`. Theme it via `--dtb-*` variables.
+- `[data-devtools-bar][data-open='true'|'false']`: open or folded.
+- `[data-devtools-bar][data-rows='1'|'2']`: height is `44px × 1`, or `44px + 36px` with the API logger row.
+  Hosts lift their own fixed-bottom UI with `html:has([data-devtools-bar][data-rows='2'])`.
+- `[data-devtools-bar-spacer]`: the in-flow spacer (`spacer={false}` to manage clearance yourself, e.g. in Payload admin).
+- Class names starting with `dtb-` are **internal**. Don't target them from an app.
+
 ## Test ids (stable)
 
 `devtools-bar` (root), `devtools-bar-toggle`, `devtools-bar-link-<slug>`, `devtools-bar-switch-<id>`. The old ids `dev-bar` and

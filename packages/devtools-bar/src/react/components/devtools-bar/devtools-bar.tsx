@@ -139,11 +139,16 @@ export const DevtoolsBar = ({
     '--dtb-inset-start': insetStart,
   } as CSSProperties;
 
-  const rows = requestLoggerOn ? 2 : 1;
+  // Public: `[data-devtools-bar][data-rows='2']` lets a host lift its own
+  // fixed-bottom UI (cookie banner, sticky CTA) above the bar without
+  // depending on internal class names. 44px per main row, +36px for the logger.
+  const rows = !folded && requestLoggerOn ? 2 : 1;
 
   return (
     <>
-      {spacer && !folded ? (
+      {/* Kept when folded too (one row): the folded tab still sits over
+          the page's bottom-left corner. */}
+      {spacer ? (
         <div
           aria-hidden
           className='dtb-spacer'
@@ -155,6 +160,7 @@ export const DevtoolsBar = ({
         aria-label='Developer tools'
         data-devtools-bar=''
         data-open={!folded}
+        data-rows={rows}
         data-shell={shell}
         data-reserve-next-indicator={reserveNextIndicator ? '' : undefined}
         data-testid={DEVTOOLS_BAR_TEST_IDS.ROOT}
