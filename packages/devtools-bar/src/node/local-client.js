@@ -24,6 +24,7 @@ import { randomBytes } from 'node:crypto';
 import {
   DEV_LOCAL_CLIENT_HEADER,
   DEV_LOCAL_CLIENT_TOKEN_ENV,
+  DEV_PATH_PREFIX,
 } from '../protocol.js';
 
 // Overwritten on every load: a value inherited from the shell or a `.env`
@@ -59,3 +60,32 @@ export function markLocalClient(req) {
   }
 }
 
+let warnedNotInDevelopment = false;
+
+/**
+ * What the node half installs outside `NODE_ENV === 'development'`: nothing.
+ * The host's handler runs as is, a client copy of the local-client header is
+ * still stripped, and every `/__dev/*` path is a bare 404.
+ *
+ * @template {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => unknown} H
+ * @param {H} handler
+ * @param {string} name
+ * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => unknown}
+ */
+export function notInDevelopment(handler, name) {
+  if (!warnedNotInDevelopment) {
+    warnedNotInDevelopment = true;
+    console.warn(
+      `> devtools-bar: ${name} is off because NODE_ENV is ${JSON.stringify(process.env.NODE_ENV ?? null)}, not "development". ` +
+        'Set NODE_ENV=development before server.js loads the node half.'
+    );
+  }
+  return (req, res) => {
+    delete req.headers[DEV_LOCAL_CLIENT_HEADER];
+    if (req.url?.startsWith(DEV_PATH_PREFIX)) {
+      res.writeHead(404).end();
+      return;
+    }
+    return handler(req, res);
+  };
+}

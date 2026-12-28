@@ -16,12 +16,15 @@
  * is back, so warming up in the background alone would still race it.
  *
  * Production never compiles at runtime, so the host calls this in dev only
- * (see its server.js). Any failure — or `WARM_UP_TIMEOUT_MS` — releases the
+ * (see its server.js). Unless `NODE_ENV === 'development'` at that call, it
+ * installs nothing and `/__dev/*` answers 404. Any failure — or `WARM_UP_TIMEOUT_MS` — releases the
  * hold: worst case is the old behaviour, never a stuck server.
  *
  * Plain ESM JavaScript (JSDoc types): `server.js` imports it with `node`.
  */
 import http from 'node:http';
+
+import { notInDevelopment } from './local-client.js';
 
 /** Marks the warm-up's own request so the hold lets it through. */
 const WARM_UP_HEADER = 'x-dev-warm-up';
@@ -42,6 +45,9 @@ export function withDevWarmUp(handler, { port, path }) {
     throw new TypeError(
       'withDevWarmUp: `path` must be the host route to compile first, starting with "/".'
     );
+  }
+  if (process.env.NODE_ENV !== 'development') {
+    return { handler: notInDevelopment(handler, 'withDevWarmUp'), start: () => {} };
   }
 
   /** @type {() => void} */

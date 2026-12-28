@@ -24,9 +24,11 @@
  *                                           `x-dev-page` header we add below
  *
  * The toolbar polls `GET ${DEV_REQUEST_LOG_PATH}?after=<epochMs>&since=<id>`.
- * Loaded only when `NODE_ENV !== 'production'` (see server.js). The
- * endpoints answer this machine only (see local-client.js), and every
- * request is marked local / not local for the dev toolbar gate.
+ * The host's server.js should load this only in dev, but it doesn't have to
+ * get that right: unless `NODE_ENV === 'development'` when
+ * `withDevRequestLog` is called, nothing is installed and `/__dev/*` answers
+ * 404. The endpoints answer this machine only (see local-client.js), and
+ * every request is marked local / not local for the dev toolbar gate.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import diagnostics from 'node:diagnostics_channel';
@@ -36,7 +38,11 @@ import {
   DEV_REQUEST_LOG_PATH,
   DEV_ROUTES_PATH,
 } from '../protocol.js';
-import { isLocalClient, markLocalClient } from './local-client.js';
+import {
+  isLocalClient,
+  markLocalClient,
+  notInDevelopment,
+} from './local-client.js';
 import { readRouteInventory } from './route-inventory.js';
 
 const PAGE_HEADER = 'x-dev-page';
@@ -287,6 +293,9 @@ export function withDevRequestLog(
   handler,
   { port, appDir, localeSegment = '[locale]' }
 ) {
+  if (process.env.NODE_ENV !== 'development') {
+    return notInDevelopment(handler, 'withDevRequestLog');
+  }
   subscribe();
   wrapFetch();
   selfOrigins = new Set(
