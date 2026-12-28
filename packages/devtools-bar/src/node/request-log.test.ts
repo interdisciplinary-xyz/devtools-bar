@@ -8,16 +8,19 @@ import {
   DEV_LOCAL_CLIENT_TOKEN_ENV,
   DEV_REQUEST_LOG_PATH,
 } from '../protocol.js';
-import { withDevRequestLog } from './request-log.js';
+import { isPagePath, withDevRequestLog } from './request-log.js';
 
 type Handler = Parameters<typeof withDevRequestLog>[0];
 
 /** A real server around `withDevRequestLog`; records what the app handler saw. */
-async function serve(nodeEnv: string | undefined) {
+async function serve(
+  nodeEnv: string | undefined,
+  record: string = DEV_LOCAL_CLIENT_HEADER
+) {
   vi.stubEnv('NODE_ENV', nodeEnv as string);
   const seen: Array<string | string[] | undefined> = [];
   const app: Handler = (req, res) => {
-    seen.push(req.headers[DEV_LOCAL_CLIENT_HEADER]);
+    seen.push(req.headers[record]);
     res.writeHead(200).end('app');
   };
   const server = http.createServer(
@@ -103,5 +106,26 @@ describe('withDevRequestLog', () => {
     } finally {
       await s.close();
     }
+  });
+
+  it('development: drops x-dev-page from a non-local client, keeps it for a local one', async () => {
+    const s = await serve('development', 'x-dev-page');
+    try {
+      await s.get('/api/x', { ...LAN, 'x-dev-page': '//evil.example/phish' });
+      await s.get('/api/x', { 'x-dev-page': '/about' });
+      expect(s.seen).toEqual([undefined, '/about']);
+    } finally {
+      await s.close();
+    }
+  });
+});
+
+describe('isPagePath', () => {
+  it('accepts a single-slash path only', () => {
+    expect(isPagePath('/about')).toBe(true);
+    expect(isPagePath('//evil.example/x')).toBe(false);
+    expect(isPagePath('/\\evil.example')).toBe(false);
+    expect(isPagePath('https://evil.example/')).toBe(false);
+    expect(isPagePath(undefined)).toBe(false);
   });
 });

@@ -188,9 +188,19 @@ function subscribe() {
   });
 }
 
+/**
+ * A page path the bar may render as a link: one leading `/`, never `//host`
+ * (protocol-relative) or a backslash (which browsers read as `/`).
+ */
+export const isPagePath = (value) =>
+  typeof value === 'string' &&
+  value.startsWith('/') &&
+  !value.startsWith('//') &&
+  !value.includes('\\');
+
 function resolvePage(req) {
   const forwarded = req.headers[PAGE_HEADER];
-  if (typeof forwarded === 'string' && forwarded) {
+  if (isPagePath(forwarded)) {
     return forwarded;
   }
   const own = pathnameOf(req.url ?? '/');
@@ -201,7 +211,7 @@ function resolvePage(req) {
   ) {
     try {
       const referer = new URL(req.headers.referer);
-      if (referer.host === req.headers.host) {
+      if (referer.host === req.headers.host && isPagePath(referer.pathname)) {
         return referer.pathname;
       }
     } catch {
@@ -305,6 +315,11 @@ export function withDevRequestLog(
   );
   return (req, res) => {
     markLocalClient(req);
+    // Only this process's own self-fetches may name the page they serve; a
+    // LAN client must not plant paths in the developer's route map.
+    if (!isLocalClient(req)) {
+      delete req.headers[PAGE_HEADER];
+    }
     if (req.url?.startsWith(DEV_PATH_PREFIX)) {
       if (!isLocalClient(req)) {
         res.writeHead(404).end();
