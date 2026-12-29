@@ -1,5 +1,6 @@
 import type { RequestLogEntry } from '../request-log/request-log.constants';
 import { normalizeRoutePath } from '../route-inventory';
+import { longestRequestChain } from '../request-suggestions/request-suggestions';
 import {
   ROUTE_MAP_VERSION,
   type RouteMap,
@@ -62,11 +63,7 @@ const emptyPath = (path: string, now: number): RouteMapPath => ({
   requests: {},
 });
 
-export function withVisit(
-  map: RouteMap,
-  rawPath: string,
-  now: number
-): RouteMap {
+export function withVisit(map: RouteMap, rawPath: string, now: number): RouteMap {
   const path = resolveRoutePath(map, rawPath);
   const current = map.paths[path] ?? emptyPath(path, now);
   return {
@@ -87,17 +84,13 @@ export function withRequests(
   map: RouteMap,
   entries: readonly RequestLogEntry[],
   recordedIds: ReadonlySet<string>,
-  now: number
+  now: number,
 ): { map: RouteMap; consumed: string[] } {
   const consumed: string[] = [];
   let paths = map.paths;
 
   for (const entry of entries) {
-    if (
-      entry.status === 'pending' ||
-      !isPagePath(entry.page) ||
-      recordedIds.has(entry.id)
-    ) {
+    if (entry.status === 'pending' || !isPagePath(entry.page) || recordedIds.has(entry.id)) {
       continue;
     }
     consumed.push(entry.id);
@@ -130,9 +123,7 @@ export function withRequests(
     };
   }
 
-  return consumed.length
-    ? { map: { ...map, paths }, consumed }
-    : { map, consumed };
+  return consumed.length ? { map: { ...map, paths }, consumed } : { map, consumed };
 }
 
 const maxOrNull = (a: number | null, b: number | null) =>
@@ -140,7 +131,7 @@ const maxOrNull = (a: number | null, b: number | null) =>
 
 const mergeRequests = (
   into: Record<string, RouteMapRequest>,
-  from: Record<string, RouteMapRequest>
+  from: Record<string, RouteMapRequest>,
 ): Record<string, RouteMapRequest> => {
   const merged = { ...into };
   for (const [key, request] of Object.entries(from)) {
@@ -150,10 +141,7 @@ const mergeRequests = (
           ...request,
           count: existing.count + request.count,
           sizeBytes: maxOrNull(existing.sizeBytes, request.sizeBytes),
-          maxDurationMs: maxOrNull(
-            existing.maxDurationMs,
-            request.maxDurationMs
-          ),
+          maxDurationMs: maxOrNull(existing.maxDurationMs, request.maxDurationMs),
         }
       : request;
   }
@@ -169,7 +157,7 @@ export function withAlias(
   map: RouteMap,
   landedPath: string,
   targetPath: string,
-  now: number
+  now: number,
 ): RouteMap {
   const landed = normalizeRoutePath(landedPath);
   const target = normalizeRoutePath(targetPath);
@@ -188,10 +176,7 @@ export function withAlias(
             ...current,
             visits: current.visits + moved.visits,
             firstSeenAt: Math.min(current.firstSeenAt, moved.firstSeenAt),
-            lastVisitedAt: maxOrNull(
-              current.lastVisitedAt,
-              moved.lastVisitedAt
-            ),
+            lastVisitedAt: maxOrNull(current.lastVisitedAt, moved.lastVisitedAt),
             requests: mergeRequests(current.requests, moved.requests),
           }
         : current,
@@ -200,14 +185,35 @@ export function withAlias(
 }
 
 /** `from` redirected to another known route `to` — tested, data stays put. */
-export const withRedirect = (
-  map: RouteMap,
-  from: string,
-  to: string
-): RouteMap => ({
+export const withRedirect = (map: RouteMap, from: string, to: string): RouteMap => ({
   ...map,
   redirects: {
     ...map.redirects,
     [normalizeRoutePath(from)]: normalizeRoutePath(to),
   },
 });
+
+/**
+ * Keep, per route, the longest waterfall seen among this document's settled
+ * requests for it (`longestRequestChain`). Returns the same map when no
+ * route got a longer chain, so callers can skip a save.
+ */
+export function withLongestChains(map: RouteMap, entries: readonly RequestLogEntry[]): RouteMap {
+  const byPath = new Map<string, RequestLogEntry[]>();
+  for (const entry of entries) {
+    if (entry.status === 'pending' || !isPagePath(entry.page)) {
+      continue;
+    }
+    const path = resolveRoutePath(map, entry.page);
+    byPath.set(path, [...(byPath.get(path) ?? []), entry]);
+  }
+  let paths = map.paths;
+  for (const [path, pageEntries] of byPath) {
+    const current = paths[path];
+    const chain = longestRequestChain(pageEntries);
+    if (current && chain.length > (current.longestChain?.length ?? 0) && chain.length > 1) {
+      paths = { ...paths, [path]: { ...current, longestChain: chain } };
+    }
+  }
+  return paths === map.paths ? map : { ...map, paths };
+}

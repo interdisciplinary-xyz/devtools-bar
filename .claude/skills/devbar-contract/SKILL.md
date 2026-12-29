@@ -105,6 +105,8 @@ Legacy keys to migrate: youdesc `yt-manager:dev-bar-folded` (`'folded'|'open'`),
   outside closes it without moving focus.
 - `focus-visible` outline. Link labels aren't translated. Respects `prefers-reduced-motion`.
 - Below 480px the panel is a sheet along the bottom (above Next's badge under `next dev`).
+- The API requests page has two tabs, **Route map** (first, the default) and **Suggestions** (rules over the
+  recorded run: failing, N+1, waterfall, duplicate, heavy, slow; `utils/request-suggestions`). No live tab.
 
 ## Not in the package
 

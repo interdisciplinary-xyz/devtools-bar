@@ -1,20 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RequestLogEntry } from '../../utils/request-log';
+import { DEFAULT_REQUEST_LOGGER_PREFS, REQUEST_LOGGER_VIEWS } from './request-logger.constants';
 import {
-  DEFAULT_REQUEST_LOGGER_PREFS,
-  REQUEST_LOGGER_VIEWS,
-} from './request-logger.constants';
-import {
-  countDuplicates,
-  duplicateKey,
-  filterRequestLog,
   formatBytes,
   formatStatus,
   isErrorStatus,
   sizeClassName,
   statusClassName,
-  summarizeRequestLog,
 } from './request-logger.utils';
 
 const entry = (overrides: Partial<RequestLogEntry>): RequestLogEntry => ({
@@ -32,52 +25,6 @@ const entry = (overrides: Partial<RequestLogEntry>): RequestLogEntry => ({
 });
 
 describe('request-logger utils', () => {
-  it('filters by page + source and sorts oldest first across sources', () => {
-    const entries = [
-      entry({ id: 'b1', startedAt: 30 }),
-      entry({ id: 'b2', page: '/pricing', startedAt: 10 }),
-      entry({ id: 's1', source: 'server', startedAt: 20 }),
-      entry({ id: 's2', source: 'server', page: null, startedAt: 5 }),
-    ];
-    expect(filterRequestLog(entries, 'page', '/').map((e) => e.id)).toEqual([
-      's1',
-      'b1',
-    ]);
-    expect(
-      filterRequestLog(entries, 'all', '/', 'server').map((e) => e.id)
-    ).toEqual(['s2', 's1']);
-    expect(filterRequestLog(entries, 'all', '/')).toHaveLength(4);
-  });
-
-  it('counts duplicates per source + method + URL', () => {
-    const entries = [
-      entry({ id: 'b1' }),
-      entry({ id: 'b2' }),
-      entry({ id: 'b3', method: 'POST' }),
-      entry({ id: 's1', source: 'server' }),
-    ];
-    const counts = countDuplicates(entries);
-    expect(counts.get(duplicateKey(entries[0]!))).toBe(2);
-    expect(counts.get(duplicateKey(entries[2]!))).toBe(1);
-    expect(counts.get(duplicateKey(entries[3]!))).toBe(1);
-  });
-
-  it('summarises count, duplicates, bytes, errors and slowest', () => {
-    const summary = summarizeRequestLog([
-      entry({ id: 'b1', sizeBytes: 1000, durationMs: 40 }),
-      entry({ id: 'b2', sizeBytes: 500, durationMs: 90 }),
-      entry({ id: 'b3', url: '/api/x', sizeBytes: null, status: 500 }),
-    ]);
-    expect(summary).toEqual({
-      count: 3,
-      errors: 1,
-      duplicates: 1,
-      totalBytes: 1500,
-      unknownSize: 1,
-      slowestMs: 90,
-    });
-  });
-
   it('treats 4xx, 5xx and network failures as errors', () => {
     expect(isErrorStatus(404)).toBe(true);
     expect(isErrorStatus(500)).toBe(true);
@@ -104,8 +51,8 @@ describe('request-logger utils', () => {
 });
 
 describe('the API page view', () => {
-  it('lists the route map first and opens on it by default', () => {
-    expect(REQUEST_LOGGER_VIEWS.map((view) => view.value)).toEqual(['routes', 'live']);
+  it('lists the route map first, then suggestions, and opens on the route map', () => {
+    expect(REQUEST_LOGGER_VIEWS.map((view) => view.value)).toEqual(['routes', 'suggestions']);
     expect(DEFAULT_REQUEST_LOGGER_PREFS.view).toBe('routes');
   });
 });

@@ -48,3 +48,13 @@ attribute for now: the top layer would also cover Payload's admin dialogs.
 - respect.click's opt-out cookie (0001 D5) still hides the launcher.
 - The ship gate's CSS scan has new class names; empatalk's copy of the check reads `markers.json`
   and its own CSS list, which has to follow.
+
+## Addendum (2026-12-29): the API page's tabs
+
+The API page's tabs are **Route map**, first and the default, and **Suggestions**: what the
+recorded requests suggest improving (failing requests, N+1 series, waterfalls, duplicates, heavy and
+slow responses), each with the route, the requests and a fix. The **Live requests** tab is removed:
+each route map row already expands to show that route's requests, and the launcher's badge still
+counts failed ones. The route map stores, per route, the longest waterfall seen (`longestChain`,
+optional, so stored runs still parse). GraphQL rules wait for ADR 0003 D3.
+

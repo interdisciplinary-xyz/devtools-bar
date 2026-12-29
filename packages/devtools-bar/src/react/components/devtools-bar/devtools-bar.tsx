@@ -308,7 +308,7 @@ export const DevtoolsBar = ({
               />
               {page === 'switches' ? <PanelSwitches switches={switches} /> : null}
               {page === 'api' ? (
-                <RequestLogger routeMap={routeMapOn} serverLog={serverLogOn} />
+                <RequestLogger routeMap={routeMapOn} />
               ) : null}
             </>
           )}
