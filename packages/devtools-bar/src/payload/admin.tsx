@@ -41,6 +41,7 @@ export async function DevtoolsBarAdmin({
         links={
           replaceLinks ? links : [...payloadDevtoolsLinks(config), ...links]
         }
+        extraLocalHostnames={gate?.extraLocalHostnames}
         graphql={payloadDevtoolsGraphql(config)}
       />
     </DevtoolsBarGate>

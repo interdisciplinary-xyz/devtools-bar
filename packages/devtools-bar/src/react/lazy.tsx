@@ -1,6 +1,9 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import type { ComponentType } from 'react';
+
+import type { DevtoolsBarProps } from './components/devtools-bar/devtools-bar.constants';
 
 /**
  * `@interdisciplinary/devtools-bar/react/lazy`: the bar in a chunk of its
@@ -18,7 +21,7 @@ import dynamic from 'next/dynamic';
  *     ? dynamic(() => import('./devtools-bar-with-app'), { ssr: false })
  *     : () => null;
  */
-export const DevtoolsBarLazy = dynamic(
+export const DevtoolsBarLazy: ComponentType<DevtoolsBarProps> = dynamic(
   () => import('./lazy-bar').then((m) => m.DevtoolsBar),
   { ssr: false }
 );

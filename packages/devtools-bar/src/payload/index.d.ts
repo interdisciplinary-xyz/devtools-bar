@@ -30,8 +30,8 @@ export type DevtoolsBarAdminOptions = {
   replaceLinks?: boolean;
   storagePrefix?: string;
   features?: DevtoolsBarFeatures;
+  /** The server gate's options; its `extraLocalHostnames` reach the bar too. */
   gate?: DevtoolsBarGateOptions;
-  extraLocalHostnames?: string[];
   zIndex?: number;
   defaultCorner?: DevtoolsBarProps['defaultCorner'];
 };

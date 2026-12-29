@@ -10,8 +10,8 @@ const PACKAGE = '@interdisciplinary/devtools-bar';
  * its git tag, which ships TypeScript source; harmless when installed from
  * npm, which ships JavaScript. Keeps everything else in the config.
  *
- * @template {Record<string, unknown> & { transpilePackages?: string[] }} T
- * @param {T} [nextConfig]
+ * @template {object} T
+ * @param {T & { transpilePackages?: string[] }} [nextConfig]
  * @returns {T & { transpilePackages: string[] }}
  */
 export function withDevtoolsBar(nextConfig = /** @type {T} */ ({})) {

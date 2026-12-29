@@ -42,7 +42,7 @@ for (const file of walk(src)) {
 // relative specifiers: tsc keeps them as written (`./gate`, `./components/x`).
 // Rewrite them to the file that exists: `./gate.js` or `./components/x/index.js`.
 const SPECIFIER =
-  /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]*|next\/[a-z-]+)\2/g;
+  /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}(?:\/[^'"]*)?|next\/[a-z-]+)\2/g;
 const resolveSpecifier = (file, spec) => {
   // next has no exports map, so Node needs the file: next/navigation.js.
   if (/^next\/[a-z-]+$/.test(spec)) {
@@ -50,6 +50,9 @@ const resolveSpecifier = (file, spec) => {
   }
   if (/\.(js|css|json)$/.test(spec)) {
     return spec;
+  }
+  if (spec === '.' || spec === '..') {
+    return `${spec}/index.js`;
   }
   const base = join(dirname(file), spec);
   if (existsSync(`${base}.js`)) {
@@ -83,8 +86,19 @@ for (const file of walk(dist)) {
   }
 }
 
-// Every JavaScript entry point must load in plain Node, not only in a bundler.
+// Every file the published exports name must exist.
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+for (const [name, target] of Object.entries(pkg.publishConfig.exports)) {
+  for (const path of typeof target === 'string'
+    ? [target]
+    : Object.values(target)) {
+    if (!existsSync(join(root, path))) {
+      throw new Error(`${name}: ${path} is missing from the build`);
+    }
+  }
+}
+
+// Every JavaScript entry point must load in plain Node, not only in a bundler.
 const entries = Object.entries(pkg.publishConfig.exports).filter(
   ([, target]) => typeof target === 'object'
 );

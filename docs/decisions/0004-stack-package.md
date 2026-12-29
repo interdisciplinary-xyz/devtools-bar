@@ -26,7 +26,7 @@ playground's per-app profiles become stack presets.
 
 | Layer | Entry point | Adds |
 | --- | --- | --- |
-| Next.js | `./next` | `withDevtoolsBar(nextConfig)` (adds the package to `transpilePackages` when it is installed as source); `<DevtoolsBarGate>`, a server component that renders its children only when the gate says yes. |
+| Next.js | `./next`, `./next/config` | `<DevtoolsBarGate>` (`./next`), a server component that renders its children only when the gate says yes; `withDevtoolsBar(nextConfig)` (`./next/config`, plain JavaScript so `next.config` can load it) adds the package to `transpilePackages` when it is installed as source. |
 | Payload CMS | `./payload` | `devtoolsBarPlugin(options)`, a Payload plugin that mounts the bar in `/admin` (`admin.components.header`), and `payloadDevtoolsLinks(config)`, the Admin and GraphQL links of a Payload config. |
 | Tailwind CSS | `./tailwind.css` (v4), `./tailwind` (v3 plugin) | The bar's font and colours from the app's Tailwind theme (`--font-mono`, `--color-devtools-*`). The bar still ships its own scoped CSS and never depends on the host's. |
 | GraphQL | `graphql` prop on `DevtoolsBar` | Which URLs are GraphQL endpoints (default: any path ending in `/graphql`). |
