@@ -1,15 +1,18 @@
 /** The list's id, named by the API page's region. */
 export const REQUEST_LOG_LIST_ID = 'dev-request-log';
 
-/** `live` = this document's request log; `routes` = the persisted route map. */
+/**
+ * `routes` = the persisted route map, first and the default view;
+ * `live` = this document's request log.
+ */
 export type RequestLoggerView = 'live' | 'routes';
 
 export const REQUEST_LOGGER_VIEWS: ReadonlyArray<{
   value: RequestLoggerView;
   label: string;
 }> = [
-  { value: 'live', label: 'Live requests' },
   { value: 'routes', label: 'Route map' },
+  { value: 'live', label: 'Live requests' },
 ];
 
 /** `page` = only requests caused by the current pathname; `all` = session-wide. */
@@ -52,5 +55,5 @@ export type RequestLoggerPrefs = {
 };
 
 export const DEFAULT_REQUEST_LOGGER_PREFS: RequestLoggerPrefs = {
-  view: 'live',
+  view: 'routes',
 };

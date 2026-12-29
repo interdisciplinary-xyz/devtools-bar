@@ -21,13 +21,14 @@ import { readRequestLoggerPrefs, writeRequestLoggerPrefs } from './request-logge
 /**
  * The API page of the panel. Two views —
  *
+ *   - **Route map** (first, and the default): every visit and request folded
+ *     into a run persisted in localStorage — X/Y routes visited and what
+ *     each one requested.
  *   - **Live requests**: this document's browser `fetch`/XHR merged with the
  *     Node server's own outgoing requests (SSR fetches, API routes calling
  *     OpenAI/Stripe/…, via `@interdisciplinary/devtools-bar/node`'s
  *     `request-log.js`, when the app has it), with per-page totals and ×n
- *     flags on repeated calls.
- *   - **Route map**: every visit and request folded into a run persisted in
- *     localStorage — X/Y routes visited and what each one requested.
+ *     flags on repeated calls. The only view when the route map is off.
  *
  * A controls row (view tabs, filters, totals, actions) over the view's list,
  * which scrolls inside the panel. Payload's local API and Mongo queries are

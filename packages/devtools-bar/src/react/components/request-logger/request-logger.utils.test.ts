@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { RequestLogEntry } from '../../utils/request-log';
 import {
+  DEFAULT_REQUEST_LOGGER_PREFS,
+  REQUEST_LOGGER_VIEWS,
+} from './request-logger.constants';
+import {
   countDuplicates,
   duplicateKey,
   filterRequestLog,
@@ -96,5 +100,12 @@ describe('request-logger utils', () => {
     expect(formatBytes(3 * 1024 * 1024)).toBe('3.00 MB');
     expect(sizeClassName(150 * 1024)).toBe('dtb-tone-error');
     expect(sizeClassName(30 * 1024)).toBe('dtb-tone-warn');
+  });
+});
+
+describe('the API page view', () => {
+  it('lists the route map first and opens on it by default', () => {
+    expect(REQUEST_LOGGER_VIEWS.map((view) => view.value)).toEqual(['routes', 'live']);
+    expect(DEFAULT_REQUEST_LOGGER_PREFS.view).toBe('routes');
   });
 });
