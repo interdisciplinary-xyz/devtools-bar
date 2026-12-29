@@ -1,7 +1,7 @@
 {
   "name": "@interdisciplinary/devtools-bar",
   "version": "0.1.0",
-  "description": "One developer bar for youdesc, respect.click and empatalk: links, switches, viewport, user, API logger, route map. Never rendered to real users.",
+  "description": "Developer tools for Next.js + Payload apps in one floating launcher: links, switches, a route map and request fixes.",
   "private": true,
   "type": "module",
   "sideEffects": [
