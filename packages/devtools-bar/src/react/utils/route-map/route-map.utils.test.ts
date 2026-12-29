@@ -207,3 +207,26 @@ describe('withRequests on GraphQL and unsettled entries', () => {
     expect(consumed).toEqual([]);
   });
 });
+
+describe('parseRouteMap with a damaged stored run', () => {
+  it('drops path entries without requests, so recording keeps working', () => {
+    const map = parseRouteMap(
+      JSON.stringify({
+        version: 1,
+        startedAt: 1,
+        paths: {
+          '/a': {},
+          '/b': null,
+          '/c': { path: '/c', visits: 1, requests: {} },
+        },
+        aliases: [],
+      }),
+      2
+    );
+    expect(Object.keys(map.paths)).toEqual(['/c']);
+    expect(map.aliases).toEqual({});
+    expect(() =>
+      withRequests(withVisit(map, '/a', 3), [], new Set(), 4)
+    ).not.toThrow();
+  });
+});

@@ -32,6 +32,9 @@ export const resolveRoutePath = (map: RouteMap, path: string): string => {
   return map.aliases[normalized] ?? normalized;
 };
 
+const isRecord = (value: unknown): value is Record<string, never> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /** Restore a stored run; anything unreadable or from another version starts fresh. */
 export function parseRouteMap(raw: string | null, now: number): RouteMap {
   if (!raw) {
@@ -45,11 +48,21 @@ export function parseRouteMap(raw: string | null, now: number): RouteMap {
       parsed.paths &&
       typeof parsed.paths === 'object'
     ) {
-      // Runs saved before aliases/redirects existed.
+      // Drop entries that aren't path records (a hand edit, or a shape
+      // change that forgot the version bump): one bad entry must not throw
+      // on every request. Runs saved before aliases/redirects existed get {}.
+      const paths = Object.fromEntries(
+        Object.entries(parsed.paths).filter(
+          ([, entry]) =>
+            isRecord(entry) &&
+            isRecord((entry as Partial<RouteMapPath>).requests)
+        )
+      ) as RouteMap['paths'];
       return {
         ...(parsed as RouteMap),
-        aliases: parsed.aliases ?? {},
-        redirects: parsed.redirects ?? {},
+        paths,
+        aliases: isRecord(parsed.aliases) ? parsed.aliases : {},
+        redirects: isRecord(parsed.redirects) ? parsed.redirects : {},
       };
     }
   } catch {

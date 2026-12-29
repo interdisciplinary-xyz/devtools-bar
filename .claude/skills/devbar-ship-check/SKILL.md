@@ -16,6 +16,7 @@ description: >-
 | `next dev`, browser on the same machine | **shown** | run the app's dev server, open localhost |
 | `next dev`, another device on the LAN (Portless `--lan`) | hidden | request with a LAN IP Host. The node half must not set the local-client header |
 | `next dev`, client sends `x-dev-local-client: 1` from the LAN | hidden | the header is stripped before marking, and only the per-process token counts |
+| `next dev`, loopback socket but a foreign `Host` (DNS rebinding, a tunnel without `X-Forwarded-For`) | hidden | `curl -H 'Host: evil.com' localhost:<port>/__dev/request-log` is 404, and the page isn't marked local |
 | plain `next dev -H 0.0.0.0` (no node half), LAN client sends the header | hidden | no `DEVTOOLS_BAR_LOCAL_TOKEN` in the env → `header` mode shows nothing |
 | local `next start`, localhost | `dev-only` hidden / `dev-or-local-host` shown | depends on the app's gate mode (ADR 0001 D3) |
 | local `next start`, `Host: evil.com` + `X-Forwarded-Host: localhost` | hidden | XFH must never be trusted |
@@ -44,7 +45,8 @@ node tools/check-not-shipped.mjs --app <app> --allow-lazy   # dev-or-local-host 
 
 ## 3. Dev endpoints
 
-`/__dev/*` responds only when the local-client mark is present and `NODE_ENV==='development'`.
+`/__dev/*` responds only to a local client (loopback address **and** a local `Host`), never to a
+`Sec-Fetch-Site: cross-site` request, and only when `NODE_ENV==='development'`.
 In a production build those routes return 404, with nothing about a request log or the route list.
 
 ## 4. Cost

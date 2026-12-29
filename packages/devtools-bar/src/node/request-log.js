@@ -42,6 +42,7 @@ import {
   isLocalClient,
   markLocalClient,
   notInDevelopment,
+  setExtraLocalHostnames,
 } from './local-client.js';
 import { readRouteInventory } from './route-inventory.js';
 
@@ -249,6 +250,54 @@ function serveLog(req, res) {
   sendJson(res, body);
 }
 
+/** Bodies that never end, or end only when the app stops reading: not measured. */
+const STREAMING_TYPE =
+  /text\/event-stream|ndjson|stream\+json|x-mixed-replace/i;
+export const MEASURE_CAP_BYTES = 8 * 1024 * 1024;
+export const MEASURE_TIMEOUT_MS = 30_000;
+
+/**
+ * Count a clone's bytes, up to the cap and the time limit (then `null`). A
+ * clone keeps the source flowing, so counting it to the end would keep an
+ * endless or cancelled stream downloading.
+ *
+ * @param {Response} response
+ * @returns {Promise<number | null>}
+ */
+export async function countCloneBytes(
+  response,
+  { capBytes = MEASURE_CAP_BYTES, timeoutMs = MEASURE_TIMEOUT_MS } = {}
+) {
+  const reader = response.clone().body?.getReader();
+  if (!reader) {
+    return 0;
+  }
+  let stopped = false;
+  const stop = () => {
+    stopped = true;
+    reader.cancel().catch(() => {});
+  };
+  const timer = setTimeout(stop, timeoutMs);
+  timer.unref?.();
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done || stopped) {
+        break;
+      }
+      total += value.byteLength;
+      if (total > capBytes) {
+        stop();
+        break;
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+  return stopped ? null : total;
+}
+
 /**
  * Wrap global `fetch` so each response's decoded body size lands on the
  * entry the diagnostics hook created for it. Runs the real fetch in a child
@@ -266,12 +315,12 @@ function wrapFetch() {
       .then((response) => {
         const { entry } = sink;
         const type = response.headers.get('content-type') ?? '';
-        if (entry && !type.includes('text/event-stream')) {
-          response
-            .clone()
-            .arrayBuffer()
-            .then((body) => {
-              entry.sizeBytes = body.byteLength;
+        if (entry && !STREAMING_TYPE.test(type)) {
+          countCloneBytes(response)
+            .then((size) => {
+              if (size !== null) {
+                entry.sizeBytes = size;
+              }
             })
             .catch(() => {
               // Aborted — keep the Content-Length figure, if any.
@@ -289,6 +338,9 @@ function wrapFetch() {
  *   `page.tsx` files make up the route map (e.g. `<app>/src/app/(frontend)`).
  * @property {string} [localeSegment] The dynamic locale segment to drop from
  *   route patterns. Default `'[locale]'`.
+ * @property {readonly string[]} [extraLocalHostnames] Hostnames besides
+ *   `localhost`, `*.localhost`, `*.local` and loopback IPs that reach this
+ *   machine (the render gate's list). Other `Host`s are never local clients.
  */
 
 /**
@@ -301,11 +353,12 @@ function wrapFetch() {
  */
 export function withDevRequestLog(
   handler,
-  { port, appDir, localeSegment = '[locale]' }
+  { port, appDir, localeSegment = '[locale]', extraLocalHostnames }
 ) {
   if (process.env.NODE_ENV !== 'development') {
     return notInDevelopment(handler, 'withDevRequestLog');
   }
+  setExtraLocalHostnames(extraLocalHostnames);
   subscribe();
   wrapFetch();
   selfOrigins = new Set(
@@ -321,7 +374,11 @@ export function withDevRequestLog(
       delete req.headers[PAGE_HEADER];
     }
     if (req.url?.startsWith(DEV_PATH_PREFIX)) {
-      if (!isLocalClient(req)) {
+      // A page on another site must not read the log, even from this machine.
+      if (
+        !isLocalClient(req) ||
+        req.headers['sec-fetch-site'] === 'cross-site'
+      ) {
         res.writeHead(404).end();
       } else if (req.url.startsWith(DEV_REQUEST_LOG_PATH)) {
         serveLog(req, res);

@@ -102,28 +102,86 @@ const finishEntry = (
   updateEntry(id, { ...patch, durationMs: Math.round(performance.now() - t0) });
 };
 
+/** Bodies that never end, or end only when the app stops reading: not measured. */
+const STREAMING_TYPE =
+  /text\/event-stream|ndjson|stream\+json|x-mixed-replace/i;
+/** Past this many bytes, or this long, the clone is cancelled and the size left unknown. */
+export const MEASURE_CAP_BYTES = 8 * 1024 * 1024;
+export const MEASURE_TIMEOUT_MS = 30_000;
+
 /**
- * Measure a fetch response body without consuming it: read a clone. Skipped
- * for event streams, whose clone would never finish.
+ * Read a clone of the body, up to the cap and the time limit. A clone keeps
+ * the source flowing (a tee), so reading it to the end would buffer an
+ * endless stream and keep downloading after the app cancelled its own copy.
  */
+export async function readCappedClone(
+  response: Response,
+  { capBytes = MEASURE_CAP_BYTES, timeoutMs = MEASURE_TIMEOUT_MS } = {}
+): Promise<Uint8Array | null> {
+  const reader = response.clone().body?.getReader();
+  if (!reader) {
+    return new Uint8Array();
+  }
+  let stopped = false;
+  const stop = () => {
+    stopped = true;
+    reader.cancel().catch(() => {});
+  };
+  const timer = setTimeout(stop, timeoutMs);
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done || stopped) {
+        break;
+      }
+      total += value.byteLength;
+      if (total > capBytes) {
+        stop();
+        break;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+  if (stopped) {
+    return null;
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
+/** Measure a fetch response body without consuming it. */
 const measureFetchBody = (id: string, response: Response, graphql: boolean) => {
-  if (response.headers.get('content-type')?.includes('text/event-stream')) {
+  if (STREAMING_TYPE.test(response.headers.get('content-type') ?? '')) {
     return;
   }
   updateEntry(id, { measuring: true });
-  response
-    .clone()
-    .arrayBuffer()
+  readCappedClone(response)
     .then((body) =>
-      updateEntry(id, {
-        sizeBytes: body.byteLength,
-        measuring: false,
-        ...(graphql
+      updateEntry(
+        id,
+        body
           ? {
-              graphqlErrors: countGraphqlErrors(new TextDecoder().decode(body)),
+              sizeBytes: body.byteLength,
+              measuring: false,
+              ...(graphql
+                ? {
+                    graphqlErrors: countGraphqlErrors(
+                      new TextDecoder().decode(body)
+                    ),
+                  }
+                : {}),
             }
-          : {}),
-      })
+          : { measuring: false }
+      )
     )
     .catch(() => {
       // Aborted / opaque — size stays unknown.

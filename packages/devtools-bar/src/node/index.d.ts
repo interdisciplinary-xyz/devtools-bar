@@ -13,6 +13,11 @@ export type DevRequestLogOptions = {
   appDir: string;
   /** The dynamic locale segment to drop from route patterns. Default `'[locale]'`. */
   localeSegment?: string;
+  /**
+   * Hostnames besides `localhost`, `*.localhost`, `*.local` and loopback IPs that reach this
+   * machine (the render gate's list). Requests under any other `Host` are never local clients.
+   */
+  extraLocalHostnames?: readonly string[];
 };
 
 export type DevWarmUpOptions = {

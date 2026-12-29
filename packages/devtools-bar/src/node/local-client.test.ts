@@ -6,8 +6,10 @@ import {
 } from '../protocol.js';
 import {
   clientAddress,
+  hostnameOfHost,
   isLocalClient,
   markLocalClient,
+  setExtraLocalHostnames,
 } from './local-client.js';
 
 type FakeRequest = {
@@ -18,7 +20,10 @@ type FakeRequest = {
 const request = (
   remoteAddress: string,
   headers: Record<string, string> = {}
-): FakeRequest => ({ socket: { remoteAddress }, headers: { ...headers } });
+): FakeRequest => ({
+  socket: { remoteAddress },
+  headers: { host: 'localhost:3100', ...headers },
+});
 
 describe('dev-server local-client gate', () => {
   it('trusts the socket address on a direct connection', () => {
@@ -82,5 +87,51 @@ describe('dev-server local-client gate', () => {
     });
     markLocalClient(lan);
     expect(lan.headers[DEV_LOCAL_CLIENT_HEADER]).toBeUndefined();
+  });
+
+  it('needs a local Host too: a rebound or tunnelled hostname is not this machine', () => {
+    // DNS rebinding: the socket is loopback, the Host is the attacker's.
+    expect(isLocalClient(request('127.0.0.1', { host: 'evil.com:3100' }))).toBe(
+      false
+    );
+    // A tunnel that connects from 127.0.0.1 without X-Forwarded-For.
+    const tunnelled = request('127.0.0.1', { host: 'abc.ngrok.app' });
+    markLocalClient(tunnelled);
+    expect(tunnelled.headers[DEV_LOCAL_CLIENT_HEADER]).toBeUndefined();
+    expect(
+      isLocalClient({ socket: { remoteAddress: '127.0.0.1' }, headers: {} })
+    ).toBe(false);
+    for (const host of [
+      'localhost',
+      '127.0.0.1:3100',
+      '[::1]:3100',
+      'myapp.local',
+      'app.localhost:1355',
+    ]) {
+      expect(isLocalClient(request('127.0.0.1', { host }))).toBe(true);
+    }
+  });
+
+  it('accepts extra local hostnames, and nothing that only resembles one', () => {
+    expect(
+      isLocalClient(request('127.0.0.1', { host: 'dev.example.com' }))
+    ).toBe(false);
+    setExtraLocalHostnames(['Dev.Example.com']);
+    try {
+      expect(
+        isLocalClient(request('127.0.0.1', { host: 'dev.example.com:3000' }))
+      ).toBe(true);
+    } finally {
+      setExtraLocalHostnames([]);
+    }
+    for (const host of [
+      'localhost:3000@evil.com',
+      '[::1].evil.com',
+      'a,b',
+      'localhost.evil.com',
+    ]) {
+      expect(isLocalClient(request('127.0.0.1', { host }))).toBe(false);
+    }
+    expect(hostnameOfHost('[::1]:3100')).toBe('[::1]');
   });
 });

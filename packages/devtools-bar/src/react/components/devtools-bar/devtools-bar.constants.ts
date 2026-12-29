@@ -101,6 +101,11 @@ export type DevtoolsBarProps = {
   appId: string;
   /** Shown beside the app id, e.g. the active brand or tenant. */
   brandLabel?: string;
+  /**
+   * The menu's links. Opening the panel checks each same-origin one with a
+   * `HEAD` request (✕ when it 404s); Next answers `HEAD` by running the
+   * route's `GET`, so link only to pages whose `GET` has no side effects.
+   */
   links: readonly DevtoolsBarLink[];
   /** Namespace for localStorage/sessionStorage keys. Default `dev_`. */
   storagePrefix?: string;

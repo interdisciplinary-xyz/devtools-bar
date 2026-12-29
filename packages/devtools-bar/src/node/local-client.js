@@ -10,6 +10,13 @@
  * forged earlier ones. A direct connection (no proxy) has no header and
  * the socket address is the client.
  *
+ * The address alone is not enough: a page on another site can rebind its own
+ * hostname to 127.0.0.1 (DNS rebinding), and a tunnel that doesn't append
+ * `X-Forwarded-For` connects from 127.0.0.1 too. Both arrive with a foreign
+ * `Host`, so a local client also needs a local `Host`: `localhost`,
+ * `*.localhost`, `*.local`, 127.0.0.0/8, `[::1]`, or a name passed to
+ * `setExtraLocalHostnames` (the node half's `extraLocalHostnames` option).
+ *
  * `DEV_LOCAL_CLIENT_HEADER` (`../protocol.js`) is set by `markLocalClient`
  * on requests from this machine; `shouldRenderDevtoolsBar()` reads it.
  *
@@ -43,7 +50,59 @@ export function clientAddress(req) {
   return socketAddress;
 }
 
-export const isLocalClient = (req) => LOOPBACK.has(clientAddress(req));
+const LOOPBACK_V4 = /^127(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const BRACKETED_HOST = /^\[([0-9a-f:.]+)\](?::\d+)?$/;
+const PLAIN_HOST = /^([^:[\]@,\s/]+)(?::\d+)?$/;
+
+/** @type {readonly string[]} */
+let extraLocalHostnames = [];
+
+/**
+ * Hostnames besides the built-in local ones that count as this machine, e.g.
+ * a `/etc/hosts` alias. The same list as the render gate's.
+ *
+ * @param {readonly string[] | undefined} names
+ */
+export function setExtraLocalHostnames(names) {
+  extraLocalHostnames = (names ?? []).map((name) => name.trim().toLowerCase());
+}
+
+/**
+ * The hostname of a `Host` header, without its port; `''` for anything that
+ * isn't exactly `name[:port]` or `[ipv6][:port]` (fails closed). The same
+ * parser as `hostnameOfHostHeader` in the React half.
+ *
+ * @param {string | string[] | undefined} host
+ */
+export function hostnameOfHost(host) {
+  if (typeof host !== 'string') {
+    return '';
+  }
+  const h = host.trim().toLowerCase();
+  const bracketed = BRACKETED_HOST.exec(h);
+  if (bracketed) {
+    return `[${bracketed[1]}]`;
+  }
+  const plain = PLAIN_HOST.exec(h);
+  return plain?.[1] ? plain[1].replace(/\.$/, '') : '';
+}
+
+/** @param {string} hostname */
+export function isLocalHostname(hostname) {
+  return (
+    hostname !== '' &&
+    (extraLocalHostnames.includes(hostname) ||
+      hostname === 'localhost' ||
+      hostname === '[::1]' ||
+      LOOPBACK_V4.test(hostname) ||
+      hostname.endsWith('.localhost') ||
+      hostname.endsWith('.local'))
+  );
+}
+
+export const isLocalClient = (req) =>
+  LOOPBACK.has(clientAddress(req)) &&
+  isLocalHostname(hostnameOfHost(req.headers.host));
 
 /**
  * Strip any client-sent copy of the marker (so it can't be forged from the

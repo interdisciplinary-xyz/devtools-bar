@@ -98,6 +98,29 @@ describe('withDevRequestLog', () => {
     }
   });
 
+  it('development: 404 from this machine under a foreign Host or a cross-site fetch', async () => {
+    const s = await serve('development');
+    try {
+      // DNS rebinding: loopback socket, the attacking page's own hostname.
+      expect(
+        (await s.get(DEV_REQUEST_LOG_PATH, { host: 'evil.com:3100' })).status
+      ).toBe(404);
+      expect((await s.get('/__dev/routes', { host: 'evil.com' })).status).toBe(
+        404
+      );
+      expect(
+        (await s.get(DEV_REQUEST_LOG_PATH, { 'sec-fetch-site': 'cross-site' }))
+          .status
+      ).toBe(404);
+      expect(
+        (await s.get(DEV_REQUEST_LOG_PATH, { 'sec-fetch-site': 'same-origin' }))
+          .status
+      ).toBe(200);
+    } finally {
+      await s.close();
+    }
+  });
+
   it('development: strips a forged mark and marks local requests with the token', async () => {
     const s = await serve('development');
     try {
