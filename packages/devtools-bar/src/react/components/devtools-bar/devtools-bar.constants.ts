@@ -74,10 +74,11 @@ export type DevtoolsBarFeatures = {
    */
   requestLogger?: boolean;
   /**
-   * Poll the dev server's own outgoing requests (`/__dev/request-log`).
-   * Needs the node half in a custom `server.js`; turn it off in an app that
-   * runs plain `next dev`, or every page load asks for it and gets a 404.
-   * Default on (when `requestLogger` is).
+   * The app runs the node half in a custom `server.js`: poll the dev
+   * server's own outgoing requests (`/__dev/request-log`) and take the route
+   * map's routes from `/__dev/routes` (sitemap + every `page.tsx`). Turn it
+   * off in an app that runs plain `next dev`: no server log, and the route
+   * map reads `/sitemap.xml` from the browser instead. Default on.
    */
   serverRequestLog?: boolean;
   /** The route-map view, coverage and autoplay inside the logger. Default = requestLogger. */

@@ -10,6 +10,7 @@ import type {
 let config: DevtoolsBarRuntimeConfig = {
   storageKeys: createDevStorageKeys(DEFAULT_DEV_STORAGE_PREFIX),
   localePrefixes: [],
+  nodeHalf: true,
 };
 
 /**
@@ -27,10 +28,12 @@ export function configureDevtoolsBar({
   storagePrefix,
   locales,
   defaultLocale,
+  nodeHalf = true,
 }: ConfigureDevtoolsBarOptions): void {
   config = {
     storageKeys: createDevStorageKeys(storagePrefix),
     localePrefixes: locales.filter((locale) => locale !== defaultLocale),
+    nodeHalf,
   };
 }
 

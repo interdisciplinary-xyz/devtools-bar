@@ -82,7 +82,12 @@ export const DevtoolsBar = ({
   extraLocalHostnames = NO_EXTRA_HOSTNAMES,
 }: DevtoolsBarProps) => {
   // First, before any hook or child reads storage keys / locale prefixes.
-  configureDevtoolsBar({ storagePrefix, locales, defaultLocale });
+  configureDevtoolsBar({
+    storagePrefix,
+    locales,
+    defaultLocale,
+    nodeHalf: features.serverRequestLog ?? true,
+  });
 
   const requestLoggerOn = features.requestLogger ?? IS_DEVELOPMENT;
   const serverLogOn = requestLoggerOn && (features.serverRequestLog ?? true);

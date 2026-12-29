@@ -1,4 +1,5 @@
 export {
+  parseSitemap,
   buildRouteInventory,
   matchRouteItem,
   normalizeRoutePath,

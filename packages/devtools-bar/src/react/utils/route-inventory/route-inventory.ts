@@ -92,3 +92,22 @@ export function matchRouteItem(
     ) ?? null
   );
 }
+
+/**
+ * The `<loc>` URLs of a sitemap, as paths, and whether it was a sitemap
+ * index (whose `<loc>`s are further sitemaps, not pages). A loc on another
+ * host (a sitemap that prints the production domain) still names a page of
+ * this app, so only its path is kept.
+ */
+export function parseSitemap(xml: string): { index: boolean; locs: string[] } {
+  const locs = [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map((match) => {
+    const raw = match[1]!.replace(/&amp;/g, '&');
+    try {
+      const url = new URL(raw, 'http://localhost');
+      return `${url.pathname}${url.search}`;
+    } catch {
+      return raw;
+    }
+  });
+  return { index: /<sitemapindex[\s>]/.test(xml), locs };
+}
