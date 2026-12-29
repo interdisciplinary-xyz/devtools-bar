@@ -3,8 +3,7 @@ export default function Page() {
     <>
       <h1>Design system</h1>
       <p className='pg-lede'>
-        Linked from the bar in every profile (youdesc, respect.click; empatalk
-        serves Storybook here).
+        Linked from the bar in every preset (an app might serve Storybook here).
       </p>
     </>
   );

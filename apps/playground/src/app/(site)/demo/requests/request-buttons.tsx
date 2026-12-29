@@ -49,6 +49,22 @@ export function RequestButtons() {
         >
           API route that calls another (srv via)
         </button>
+        <button
+          type='button'
+          className='pg-btn'
+          onClick={() =>
+            fetch('/api/graphql', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                operationName: 'Posts',
+                query: 'query Posts { Posts { docs { id } } }',
+              }),
+            }).then((r) => setLast(`GraphQL Posts → ${r.status}`))
+          }
+        >
+          GraphQL query (Payload /api/graphql)
+        </button>
       </p>
       <p className='pg-muted' aria-live='polite'>
         {last}

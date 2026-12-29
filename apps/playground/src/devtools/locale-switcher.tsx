@@ -1,7 +1,7 @@
 import { LOCALES } from './profiles';
 
 /**
- * Stand-in for youdesc's/empatalk's server-rendered language switcher: a
+ * Stand-in for an app's server-rendered language switcher: a
  * server component, so it reaches the bar as a pre-rendered slot.
  */
 export function LocaleSwitcher({ locale }: { locale: string }) {
