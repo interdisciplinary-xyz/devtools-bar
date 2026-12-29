@@ -36,7 +36,7 @@ feat/<slug>  ─PR→  scope/vX.Y.Z  ─PR→  release/vX.Y.Z  ─PR→  main  �
 
 | Branch | Purpose | Gate before it moves on |
 | --- | --- | --- |
-| `feat/<slug>`, `fix/<slug>`, `chore/<slug>`, `test/<slug>`, `docs/<slug>` | One change or one area. **Cut from and PR into the current `scope/vX.Y.Z`.** | `pnpm gate` on the head, `devbar-parity-auditor` / `devbar-ship-gate` when the bar's behaviour changes. |
+| `feat/<slug>`, `fix/<slug>`, `chore/<slug>`, `test/<slug>`, `docs/<slug>` | One change or one area. **Cut from and PR into the current `scope/vX.Y.Z`.** | `pnpm gate` on the head, `devbar-ship-gate` when the bar's behaviour changes (maintainers also run their local `devbar-parity-auditor`). |
 | `scope/vX.Y.Z` | Integration branch for the version, and the target of every feature branch. | Every feature PR merged, and `pnpm gate` on the merged head. |
 | `release/vX.Y.Z` | Stabilisation: the playground checked by hand in a browser, the ship check, last fixes. No new scope. | The release checklist (below) on the release head. |
 | `main` | What consumers may install. Only release merges and hotfixes. | Michał merges by hand, then tags. |
@@ -99,7 +99,7 @@ never by hand.
 ```bash
 pnpm gate        # typecheck (package + playground), package unit tests, pr-base rule tests
 pnpm build       # playground production build
-node tools/check-not-shipped.mjs --dir apps/playground/.next   # read per the gate mode, see the devbar-ship-check skill
+node tools/check-not-shipped.mjs --dir apps/playground/.next --allow-lazy   # on-demand chunks only (devbar-ship-check skill)
 ```
 
 `.husky/pre-push` runs `pnpm gate`. Quote the SHA with every result: a run from before the last merge
@@ -119,6 +119,6 @@ covers nothing.
 ## Picking a version up in a consumer app
 
 The app adds `@interdisciplinary/devtools-bar` at the tag
-(`github:interdisciplinary-xyz/devtools-bar#vX.Y.Z&path:packages/devtools-bar`, per ADR 0001 D4).
+(`github:interdisciplinary-xyz/devtools-bar#vX.Y.Z&path:/packages/devtools-bar`, per ADR 0001 D4).
 It does this on a feature branch of **its own** current `scope/vX.Y.Z`, following its own copy of
-this flow (the `devbar-integrate` skill).
+this flow.

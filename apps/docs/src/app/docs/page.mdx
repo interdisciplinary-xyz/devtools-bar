@@ -1,0 +1,48 @@
+export const metadata = { title: 'Introduction' };
+
+# Introduction
+
+`@interdisciplinary/devtools-bar` gives a Next.js + Payload app its developer tools in one floating
+launcher: links, switches, a route map and suggestions for the requests each page makes. It renders
+on a developer’s machine only, never for a real user.
+
+<Figure caption='The launcher in the bottom-right corner, with Next’s own badge bottom-left.'>
+  <Shot src='after-desktop.png' alt='A page with the devtools launcher in the bottom-right corner and Next’s badge bottom-left' />
+</Figure>
+
+## Why it exists
+
+Apps on this stack each grow their own developer bar for the same jobs: jump to `/admin` or the
+design system, flip a feature switch, see the breakpoint, and watch which requests a page makes.
+The copies drift apart, each with its own layout hacks to make room for a strip along the bottom of
+the page.
+
+This package does those jobs once, as a 36px launcher in a corner of the viewport, the same size and
+position as Next’s dev indicator. It takes no room, so the app has nothing to pad. It also plays
+through every route of the app, records what each one requests, and says what to fix.
+
+## What it is not
+
+- An analytics or monitoring tool: it sees only your own browser under `next dev`.
+- A replacement for the browser’s network panel.
+- Anything to ship to users. A deployment never renders it ([how](/docs/safety/)).
+
+## Supported stack
+
+| Layer | Supported | Integration |
+| --- | --- | --- |
+| Next.js, App Router | 15.5 – 16 | [`<DevtoolsBarGate>`, `withDevtoolsBar`](/docs/integrations/#nextjs) |
+| Payload CMS | 3 | [`devtoolsBarPlugin`](/docs/integrations/#payload-cms): the bar in `/admin` |
+| TypeScript | 5 | Written in it, with declarations |
+| React | 19 | `<DevtoolsBar>`, `<DevtoolsBarLazy>` |
+| Tailwind CSS | 4 or 3, or none | [Theme mapping](/docs/integrations/#tailwind-css) |
+| GraphQL | Payload’s `/api/graphql`, or any endpoint | [Per-operation requests and suggestions](/docs/integrations/#graphql) |
+| Server | `next dev`, or a custom `server.js` | The node half: server requests, every `page.tsx` |
+
+The package brings its own scoped CSS and inline icons. It does not depend on the app’s Tailwind,
+icon set or component library.
+
+## Status
+
+**v0.1.0, not yet tagged or on npm.** It will be published to npm from the `v0.1.0` tag. youdesc, respect.click and
+empatalk run it today. Expect breaking changes before 1.0.

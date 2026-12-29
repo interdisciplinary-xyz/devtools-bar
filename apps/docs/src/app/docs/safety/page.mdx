@@ -1,0 +1,37 @@
+export const metadata = { title: 'Never visible to a user' };
+
+# Never visible to a user
+
+The bar’s one promise is that it never renders for a real user. Three layers keep it.
+
+## 1. One server-side gate
+
+Every render goes through `shouldRenderDevtoolsBar()` from `@interdisciplinary/devtools-bar/next`, or
+the `<DevtoolsBarGate>` component around it (the Payload plugin uses it too).
+It fails closed: anything it can’t decide is a no.
+
+- **Under `next dev`** it shows the bar only to a local client: a local `Host` by default, or, with
+  the node half, a per-process token that a visitor on your network can’t forge. It never trusts
+  `X-Forwarded-Host`.
+- **In a production build** it is hidden (`mode: 'dev-only'`, the default). `mode:
+  'dev-or-local-host'` also allows a local production build on loopback.
+- **A `devtools_bar=off` cookie** hides it everywhere, as do any `optOutCookies` you name.
+
+`explainDevtoolsBarGate()` returns the decision with its reason, for debugging.
+
+## 2. Nothing up front
+
+The bar loads through `next/dynamic` behind the gate, in its own chunk. A page whose gate says no
+never downloads its JavaScript or CSS. `tools/check-not-shipped.mjs` scans a production build for
+strings only the bar contains and fails if any reached an eagerly loaded chunk; this repository’s CI
+runs it on every pull request.
+
+## 3. Development-only endpoints
+
+The node half’s `/__dev/*` endpoints answer 404 outside development, and it installs nothing in a
+production process.
+
+## Found a way through?
+
+That is a security bug. Report it privately, as
+[SECURITY.md](https://github.com/interdisciplinary-xyz/devtools-bar/blob/main/SECURITY.md) describes.

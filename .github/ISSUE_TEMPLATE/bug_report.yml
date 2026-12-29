@@ -1,0 +1,27 @@
+name: Bug report
+description: Something in the bar does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: A way to make the bar render, or its `/__dev/*` endpoints answer, on a deployment is a security issue. Report it privately (see SECURITY.md), not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: Ideally in the playground (`pnpm dev`).
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: devtools-bar 0.1.0, Next 16.0, React 19.2, browser
+    validations:
+      required: true

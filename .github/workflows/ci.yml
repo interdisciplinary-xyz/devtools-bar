@@ -1,0 +1,38 @@
+# The same gate as the pre-push hook, plus the production-bundle check that the bar ships only in
+# on-demand chunks.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: ['scope/**', 'release/**', main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint, format, typecheck, tests
+        run: pnpm gate
+      - name: Build the package for npm (dist/)
+        run: pnpm --filter @interdisciplinary/devtools-bar build
+      - name: Build the playground
+        run: pnpm build
+      - name: The bar ships only in on-demand chunks
+        run: pnpm check:not-shipped --allow-lazy
+      - name: Build the docs site
+        run: pnpm --filter @devtools-bar/docs build

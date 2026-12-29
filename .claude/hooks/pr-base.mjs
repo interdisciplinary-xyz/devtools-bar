@@ -6,8 +6,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-import { shellCommands } from '../../tools/harness/shell-words.mjs';
 import { prBaseProblem } from '../../tools/harness/pr-base.mjs';
+import { shellCommands } from '../../tools/harness/shell-words.mjs';
 
 const payload = JSON.parse(readFileSync(0, 'utf8') || '{}');
 const line = payload.tool_input?.command ?? '';

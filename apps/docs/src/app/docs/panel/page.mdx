@@ -1,0 +1,38 @@
+export const metadata = { title: 'The panel' };
+
+# The panel
+
+Click the launcher to open the panel. Drag the launcher to any corner, or press <kbd>Alt</kbd> + an
+arrow key on it; the corner is remembered per app. A badge on the launcher counts failed requests
+since you last opened the API page.
+
+<Figure caption='The menu (left) and the Switches page (right).'>
+  <Shot src='after-menu.png' alt='The panel menu: viewport, path and user readouts, the app’s links, its slots, and rows into Switches and API requests' width={340} />
+  <Shot src='after-switches.png' alt='The Switches page: feature switches the app passes in' width={340} />
+</Figure>
+
+| Part | What it does |
+| --- | --- |
+| Readouts | Viewport size and breakpoint, the current path, the signed-in user. |
+| Links | The app’s developer links. `devOnly` ones show only under `next dev`. A same-origin link whose page answers 404 or 410 is struck through with a red ✕. |
+| Slots | The app’s own content: a locale switcher, a status line. |
+| Switches | Feature switches the app passes in, on a page of their own. |
+| API requests | The [route map and suggestions](/docs/requests/). |
+
+## Beside Next’s badge
+
+The launcher is 36px, 20px from its corner, and shaded like Next’s dev indicator. In the bottom-left
+corner, where Next’s badge sits, it stacks 8px above it (`reserveNextIndicator`).
+
+## On a phone
+
+Below 480px the panel opens as a bottom sheet.
+
+<Figure>
+  <Shot src='after-phone.png' alt='The panel as a bottom sheet on a 375px-wide screen' width={220} />
+</Figure>
+
+## Keyboard
+
+The panel is a non-modal dialog. <kbd>Esc</kbd> closes it, or goes back from a page to the menu, and
+focus returns to the launcher. A click outside closes it.
