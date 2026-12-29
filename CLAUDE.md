@@ -13,7 +13,8 @@ read it, so don't hard-code paths, and keep app-internal paths out of committed 
 ```
 packages/devtools-bar/   the shared package @interdisciplinary/devtools-bar (react, next, node, protocol, styles.css)
 apps/playground/         Next app that mounts the bar with every feature; profile switch per consumer app
-tools/                   inventory.mjs, check-not-shipped.mjs, apps.example.json, harness/ (pr-base rule)
+tools/                   inventory.mjs, check-not-shipped.mjs, apps.example.json, harness/ (pr-base rule),
+                         qa/ (pnpm qa, qa:check), release/ (release:publish, docs:deploy)
 docs/process/            release-manager.md: the branch and release flow
 docs/decisions/          ADRs. Write one before you change the contract.
 .claude/agents/          devbar-architect, devbar-engineer, devbar-ship-gate, release-manager
@@ -26,7 +27,8 @@ docs/decisions/          ADRs. Write one before you change the contract.
 
 ```bash
 pnpm dev                 # playground on http://localhost:3100 with the node half (custom server.js)
-pnpm gate                # typecheck + package tests + pr-base rule tests (also the pre-push hook)
+pnpm gate                # lint + format + typecheck + tests + harness tests (pre-push adds build:package)
+pnpm qa                  # the whole pipeline, locally; posts local-qa + pr-base statuses (no GitHub Actions)
 pnpm build && pnpm start # local production build of the playground
 ```
 

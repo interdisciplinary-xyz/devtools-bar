@@ -291,14 +291,14 @@ loaded chunk; CI runs it on every pull request. The full matrix and its tests ar
 The repo holds the package, a playground app that mounts it with every feature (a **Preset**
 switch in the panel shows each way of wiring it), and the documentation site.
 
-| Path                     | Holds                                                                                                                      |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `packages/devtools-bar/` | The package. `pnpm build:package` builds its npm `dist/`.                                                                  |
-| `apps/docs/`             | The documentation site: Next static export, deployed to GitHub Pages; `pnpm docs` serves it on :3200.                      |
-| `apps/playground/`       | A Next app on <http://localhost:3100> with the node half; its home page lists every feature.                               |
-| `tools/`                 | `check-not-shipped.mjs` (the leak check), `inventory.mjs`, `apps.example.json` (copy to the gitignored `apps.local.json`). |
-| `docs/`                  | ADRs, plans, the release flow.                                                                                             |
-| `.claude/`               | Agents and skills for building it. Agents start from [`CLAUDE.md`](./CLAUDE.md) and `/devbar-workflow`.                    |
+| Path                     | Holds                                                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `packages/devtools-bar/` | The package. `pnpm build:package` builds its npm `dist/`.                                                                     |
+| `apps/docs/`             | The documentation site: Next static export, deployed to GitHub Pages with `pnpm docs:deploy`; `pnpm docs` serves it on :3200. |
+| `apps/playground/`       | A Next app on <http://localhost:3100> with the node half; its home page lists every feature.                                  |
+| `tools/`                 | `check-not-shipped.mjs` (the leak check), `inventory.mjs`, `apps.example.json` (copy to the gitignored `apps.local.json`).    |
+| `docs/`                  | ADRs, plans, the release flow.                                                                                                |
+| `.claude/`               | Agents and skills for building it. Agents start from [`CLAUDE.md`](./CLAUDE.md) and `/devbar-workflow`.                       |
 
 ```bash
 pnpm install
@@ -306,10 +306,11 @@ pnpm dev
 ```
 
 `pnpm dev` serves the playground. `pnpm gate` runs lint, the format check, the typecheck, the
-package's tests and the branch-flow rules; it is also the pre-push hook, and CI runs it on every
-pull request. Commit with `pnpm commit` (commitizen) or any conventional commit message. Work
+package's tests and the branch-flow rules; the pre-push hook runs it with the package build.
+There is no hosted CI: `pnpm qa` runs the whole pipeline locally and posts the result to the pull
+request as a commit status. Commit with `pnpm commit` (commitizen) or any conventional commit message. Work
 lands on `feat/*` branches cut from `scope/vX.Y.Z` and reaches `main` through `release/vX.Y.Z`
-([release flow](./docs/process/release-manager.md)); a `v*` tag on `main` publishes to npm. The
+([release flow](./docs/process/release-manager.md)); `pnpm release:publish` publishes a tagged `main` to npm. The
 contract changes only with an ADR.
 
 ---

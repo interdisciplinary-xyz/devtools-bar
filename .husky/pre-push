@@ -1,2 +1,11 @@
-# The local gate (docs/process/release-manager.md). A run from before the last merge covers nothing.
+# Local CI, the first line of it (docs/process/release-manager.md, "Local QA"). Nothing runs on
+# GitHub Actions: this hook and `pnpm qa` are the pipeline.
+#
+# 1. pnpm gate          lint, format, typecheck, unit and harness tests
+# 2. pnpm build:package the npm dist/ and its check that all 9 entry points load in plain Node.
+#                       It caught the extensionless-import break that the unit tests could not.
+#
+# Deliberately NOT the playground or docs builds: they write .next / out under a dev server you
+# may have running. `pnpm qa` runs them on a clean tree and posts the result to the PR.
 pnpm gate
+pnpm build:package

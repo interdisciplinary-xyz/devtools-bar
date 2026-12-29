@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The `pr-base` GitHub check (.github/workflows/pr-base.yml): fails a pull request whose base
-// breaks the branch flow. Reads the branches from the environment, never from the command line,
+// The branch-flow rule for one pull request, from the command line. `pnpm qa` posts the same rule
+// to GitHub as the `pr-base` commit status (tools/qa/statuses.mjs). Reads the branches from the environment, never from the command line,
 // so a branch name cannot inject anything. Usage: HEAD_REF=… BASE_REF=… node check-pr-base.mjs
 import { prBaseProblem } from './pr-base.mjs';
 

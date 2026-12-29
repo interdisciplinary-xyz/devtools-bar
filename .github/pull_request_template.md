@@ -9,6 +9,6 @@
 ## Checklist
 
 - [ ] Based on and targeting the current `scope/vX.Y.Z` branch
-- [ ] `pnpm gate` passes
+- [ ] `pnpm gate` passes (maintainers: `pnpm qa` on the head, so `local-qa` shows on this PR)
 - [ ] Tests added or updated
 - [ ] Contract change? ADR added in `docs/decisions/`
