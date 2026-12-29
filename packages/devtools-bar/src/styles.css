@@ -256,6 +256,27 @@
 .dtb-menu__row:hover {
   background: var(--dtb-hover);
 }
+.dtb-menu__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dtb-menu__row[data-missing] {
+  color: var(--dtb-fg-dim);
+}
+.dtb-menu__row[data-missing] .dtb-menu__label {
+  text-decoration: line-through;
+  text-decoration-color: rgb(248 113 113 / 0.6);
+}
+.dtb-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .dtb-menu__detail {
   display: flex;
   align-items: center;

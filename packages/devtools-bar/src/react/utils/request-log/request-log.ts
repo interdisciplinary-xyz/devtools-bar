@@ -324,3 +324,12 @@ export const countFailedSince = (
       (entry.status === 'failed' ||
         (typeof entry.status === 'number' && entry.status >= 400))
   ).length;
+
+/**
+ * `fetch` that the request log does not record: the dev tooling's own
+ * requests (link checks) must not show up in it or on the failure badge.
+ */
+export const unloggedFetch: typeof window.fetch = (input, init) => {
+  const original = getState().originalFetch ?? window.fetch.bind(window);
+  return original(input, init);
+};

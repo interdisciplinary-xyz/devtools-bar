@@ -6,6 +6,7 @@ export {
   installRequestLog,
   startServerRequestLog,
   subscribeRequestLog,
+  unloggedFetch,
 } from './request-log';
 export type {
   RequestLogEntry,
