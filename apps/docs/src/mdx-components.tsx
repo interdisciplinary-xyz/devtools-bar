@@ -1,4 +1,6 @@
 import type { MDXComponents } from 'mdx/types';
+import Link from 'next/link';
+import type { ComponentProps } from 'react';
 
 import { asset } from '@/lib';
 
@@ -25,6 +27,17 @@ function Figure({ children, caption }: { children: React.ReactNode; caption?: st
   );
 }
 
+/**
+ * Markdown links. Internal ones go through `next/link`, which adds the Pages
+ * base path (`/devtools-bar`) that a plain `<a href="/docs/…">` would miss.
+ */
+function MdxLink({ href = '', ...props }: ComponentProps<'a'>) {
+  if (href.startsWith('/')) {
+    return <Link href={href} {...props} />;
+  }
+  return <a href={href} {...props} />;
+}
+
 export function useMDXComponents(components: MDXComponents): MDXComponents {
-  return { ...components, Shot, Figure };
+  return { ...components, a: MdxLink, Shot, Figure };
 }
