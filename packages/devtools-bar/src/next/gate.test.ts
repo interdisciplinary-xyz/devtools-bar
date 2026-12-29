@@ -27,7 +27,7 @@ describe('decideDevtoolsBar', () => {
       '127.0.0.1:3000',
       '127.4.5.6',
       '[::1]:3000',
-      'youdesc.local',
+      'myapp.local',
       'app.localhost',
     ])('shows on local host %s', (host) =>
       expect(decideDevtoolsBar(input({ host })).render).toBe(true)
@@ -116,7 +116,7 @@ describe('decideDevtoolsBar', () => {
         ).toBe(true)
     );
     it.each([
-      'respect.click',
+      'example.com',
       'myapp-git-main.vercel.app',
       'myapp.local',
       '10.0.0.4',
@@ -155,9 +155,9 @@ describe('decideDevtoolsBar', () => {
     });
     it('dev-or-local-host: extra local hostnames are opt-in', () => {
       expect(
-        decideDevtoolsBar(prod('youdesc.local'), {
+        decideDevtoolsBar(prod('myapp.local'), {
           mode: 'dev-or-local-host',
-          extraLocalHostnames: ['youdesc.local'],
+          extraLocalHostnames: ['myapp.local'],
         }).render
       ).toBe(true);
     });
@@ -175,9 +175,15 @@ describe('decideDevtoolsBar', () => {
         decideDevtoolsBar(input({ cookies: { devtools_bar: 'off' } })).render
       ).toBe(false);
     });
-    it("honours a legacy cookie (respect.click's dev-bar=off)", () => {
+    it('honours an extra opt-out cookie (optOutCookies)', () => {
       const i = input({ cookies: { 'dev-bar': 'off' } });
       expect(decideDevtoolsBar(i).render).toBe(true);
+      expect(decideDevtoolsBar(i, { optOutCookies: ['dev-bar'] }).render).toBe(
+        false
+      );
+    });
+    it('still honours the deprecated legacyOptOutCookies', () => {
+      const i = input({ cookies: { 'dev-bar': 'off' } });
       expect(
         decideDevtoolsBar(i, { legacyOptOutCookies: ['dev-bar'] }).render
       ).toBe(false);

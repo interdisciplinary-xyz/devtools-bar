@@ -2,7 +2,7 @@
  * "Is this request from the developer's own machine?" — the gate for the
  * dev toolbar and the `/__dev/*` endpoints.
  *
- * A host that runs Portless with `--lan` (empatalk's `pnpm start:dev`) lets
+ * A host that runs Portless with `--lan` lets
  * other devices on the network open `https://myapp.local`. Portless proxies them in from
  * 127.0.0.1, which makes the socket address useless on its own: every
  * request looks loopback. Portless APPENDS the real peer to

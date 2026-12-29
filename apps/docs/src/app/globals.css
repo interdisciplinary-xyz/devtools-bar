@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, 'SF Mono', Menlo, monospace;
+  --color-ink: #0b0b0c;
+  --color-panel: #151516;
+  --color-line: #26262a;
+  --color-muted: #8b8b93;
+  --color-accent: #2dd4bf;
+  --color-warn: #facc15;
+  --color-bad: #f87171;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-ink);
+}
+
+body {
+  @apply bg-ink text-zinc-200 antialiased;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+
+/* rehype-pretty-code: code blocks on the panel colour, with a title bar when a file name is given. */
+.prose pre {
+  @apply border-line bg-panel rounded-xl border px-0 py-4 text-[13px] leading-6;
+}
+.prose pre code {
+  @apply grid;
+}
+.prose pre [data-line] {
+  @apply px-5;
+}
+.prose [data-rehype-pretty-code-title] {
+  @apply border-line bg-panel text-muted -mb-px rounded-t-xl border border-b-0 px-5 py-2 font-mono text-xs;
+}
+.prose [data-rehype-pretty-code-title] + pre {
+  @apply mt-0 rounded-t-none;
+}
+.prose :not(pre) > code {
+  @apply bg-panel border-line rounded-md border px-1.5 py-0.5 text-[0.85em] font-normal text-zinc-100 before:content-none after:content-none;
+}
+.prose table {
+  @apply text-sm;
+}
+.prose th {
+  @apply text-zinc-100;
+}
+.prose td,
+.prose th {
+  @apply border-line;
+}

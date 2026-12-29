@@ -19,7 +19,10 @@
   },
   "scripts": {
     "dev": "pnpm -C apps/playground dev",
+    "docs": "pnpm -C apps/docs dev",
+    "docs:build": "pnpm -C apps/docs build",
     "build": "pnpm -C apps/playground build",
+    "build:package": "pnpm --filter @interdisciplinary/devtools-bar build",
     "start": "pnpm -C apps/playground start",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",

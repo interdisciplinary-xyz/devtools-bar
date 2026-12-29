@@ -1,5 +1,5 @@
 /**
- * Custom server, exactly the shape empatalk's `apps/web/server.js` uses, so
+ * Custom server, the shape an app with a custom Next server uses, so
  * the bar's node half (local-client marking, server request log, route
  * inventory) is exercised for real.
  *
@@ -12,7 +12,7 @@ import path from 'node:path';
 import next from 'next';
 
 const dev = process.env.NODE_ENV !== 'production';
-// Loopback by default. Its profiles use the `dev-or-local-host` gate, which in
+// Loopback by default. Its presets use the `dev-or-local-host` gate, which in
 // a production build trusts the Host header: a `pnpm start` a LAN can reach
 // would show the bar to anyone sending `Host: localhost` (see gate.ts). Set
 // HOST=0.0.0.0 only to test from another device, and only under `pnpm dev`.

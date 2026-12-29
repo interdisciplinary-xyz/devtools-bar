@@ -13,7 +13,7 @@ pnpm dev
 ```
 
 `pnpm dev` starts the playground on <http://localhost:3100>, a Next app that mounts the bar with every
-feature.
+feature. `pnpm docs` serves the documentation site (`apps/docs`) on <http://localhost:3200>.
 
 ## Make a change
 

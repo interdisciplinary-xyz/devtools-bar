@@ -1,7 +1,8 @@
 # devtools-bar
 
-One developer bar, `@interdisciplinary/devtools-bar`, shared by our Next.js + Payload apps (youdesc,
-respect.click and empatalk), each of which used to keep its own drifting copy.
+One developer-tools package, `@interdisciplinary/devtools-bar`, for apps on Next.js, Payload CMS,
+TypeScript, React, Tailwind CSS and GraphQL (ADR 0004), published to npm. youdesc, respect.click and
+empatalk use it; none of them may leak into the package (non-negotiable 3).
 
 The apps' repos on this machine, their old bars and their mount points live in `tools/apps.json`. It is
 local and gitignored (this repo is public); `tools/apps.example.json` shows its shape. Tools and agents
@@ -48,8 +49,9 @@ one app at a time → parity audit → ship gate**. Do one app per branch and on
    (see the `devbar-contract` skill). A deployment must never render the bar.
 2. **No feature regresses.** Before an app's old bar is deleted, everything it does is listed in
    the local inventory (`node tools/inventory.mjs`) and either works in the package or is dropped by an ADR.
-3. **App-agnostic package.** No app's auth, brand, locale or icon set inside the package. Those
-   arrive as props or slots, through an adapter that lives in the app.
+3. **App-agnostic package.** No app's auth, brand, locale, icon set or name inside the package, not
+   even in comments or test fixtures. Those arrive as props or slots, through an adapter that lives
+   in the app. Stack integrations (`./next`, `./payload`, Tailwind, GraphQL) are generic.
 4. **Style without depending on the host's CSS stack.** The apps use Tailwind 3, Tailwind 4 and
    plain CSS. The package ships its own scoped CSS.
 5. **Consumer repos are product repos with the same flow.** In an app, cut `feat/devtools-bar` from

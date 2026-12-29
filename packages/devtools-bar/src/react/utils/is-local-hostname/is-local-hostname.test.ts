@@ -33,7 +33,7 @@ describe('hostnameOfHostHeader', () => {
     ['127.0.0.1', '127.0.0.1'],
     ['[::1]:3000', '[::1]'],
     ['[::1]', '[::1]'],
-    ['youdesc.local:443', 'youdesc.local'],
+    ['myapp.local:443', 'myapp.local'],
     ['  example.com  ', 'example.com'],
   ])('parses %s as %s', (header, hostname) => {
     expect(hostnameOfHostHeader(header)).toBe(hostname);

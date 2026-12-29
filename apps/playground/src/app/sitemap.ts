@@ -8,7 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/about',
     '/pricing',
     '/blog/hello-world',
-    '/blog/unified-dev-bar',
+    '/blog/stack-presets',
     '/design-system',
     '/test-check',
     '/brand-voice',

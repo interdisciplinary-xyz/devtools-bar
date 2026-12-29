@@ -5,110 +5,122 @@ import { cookies, headers } from 'next/headers';
 import { PROFILE_IDS, PROFILES } from '@/devtools/profiles';
 import { readPlaygroundState } from '@/devtools/state';
 
-/** Every feature of the three source bars, and where to see it here. */
+/** Every feature of the bar, the preset that shows it, and how to try it. */
 const FEATURES: [string, string, string][] = [
   [
     'Fold to a tab, remembered across shells',
-    'all three',
+    'all',
     'Click “dev”. Reload, then open /admin: it stays folded.',
   ],
   [
-    'Legacy fold key migrated once',
-    'youdesc, respect',
-    'Profile youdesc: set localStorage “yt-manager:dev-bar-folded”=folded, reload.',
-  ],
-  [
     'Toggle is a named button with aria-expanded, 44px targets',
-    'youdesc',
+    'all',
     'Tab to “dev”; a screen reader says “dev, button, expanded”.',
   ],
   [
     'Quick links (same tab / new tab ↗)',
-    'all; new tab: empatalk',
+    'all; new tab: node-half',
     'Admin, Design system, Test check … Health opens a new tab.',
   ],
   [
+    'Payload links (Admin, GraphQL) from payloadDevtoolsLinks',
+    'everything, payload',
+    'GraphQL is devOnly, like Payload’s playground.',
+  ],
+  [
     'devOnly links hidden on a production build',
-    'respect',
+    'everything, payload',
     'API docs and Emails disappear under `pnpm build && pnpm start`.',
   ],
-  ['App · brand · locale readout', 'empatalk', 'Left of the info row.'],
-  ['Viewport size + active breakpoint', 'empatalk', 'Resize the window.'],
   [
-    'Current pathname',
-    'empatalk',
-    'Navigate; it follows client-side navigation.',
+    'App · brand · locale readout',
+    'everything, node-half',
+    'Left of the info row.',
   ],
-  ['User email · plan · role', 'empatalk', 'Switch “User”.'],
+  ['Viewport size + active breakpoint', 'all', 'Resize the window.'],
+  ['Current pathname', 'all', 'Navigate; it follows client-side navigation.'],
+  ['User email · plan · role', 'all', 'Switch “User”.'],
   [
     'Host switches (segmented controls)',
-    'empatalk (release stage)',
-    '“Release” changes the banner below; “Profile” and “User” are switches too.',
+    'everything, node-half (release stage)',
+    '“Release” changes the banner below; “Preset” and “User” are switches too.',
   ],
   [
     'Locale slot (server component)',
-    'youdesc, empatalk',
+    'next-dev (inline), everything, node-half (drop-up)',
     'en / pl in the bar.',
   ],
-  ['Status slot', 'youdesc', '“assist: …” in the bar.'],
+  ['Status slot', 'everything, next-dev', '“assist: …” in the bar.'],
   [
     'Shell placement + content inset',
-    'youdesc',
+    'all',
     'Open the App shell: “dev” lines up with the content, not the sidebar.',
   ],
-  ['Mounted in a separate admin shell', 'youdesc, respect', 'Open /admin.'],
+  [
+    'Payload /admin via DevtoolsBarAdmin (payload/admin)',
+    'all',
+    'Open /admin: the preset’s gate and links, plus Admin and GraphQL.',
+  ],
   [
     'In-flow spacer: page bottom never hidden',
-    'empatalk, youdesc',
+    'all',
     'Scroll to the very bottom of this page.',
   ],
   [
     'API logger: live browser + server requests',
-    'empatalk',
+    'everything, node-half',
     'Request demo page; “Show list”. srv = made by the Node server.',
   ],
   [
     'Request filters, totals, ×n duplicates, copy JSON, clear',
-    'empatalk',
+    'all',
     'Request demo: “Fire duplicates”.',
   ],
   [
     'Route map: coverage of every route, per-route requests',
-    'empatalk',
+    'all; from /sitemap.xml: next-dev, payload',
     'API → Route map.',
   ],
   [
     'Route autoplay (visit every unvisited route)',
-    'empatalk',
+    'all',
     'Route map → Play. The folded tab shows ▶ n while it runs.',
   ],
-  ['Export route map JSON', 'empatalk', 'Route map → Export JSON.'],
+  ['Export route map JSON', 'all', 'Route map → Export JSON.'],
   [
     'Server gate: dev-only vs dev-or-local-host',
-    'empatalk vs youdesc/respect',
-    'Gate inspector below; switch Profile.',
+    'node-half vs the others',
+    'Gate inspector below; switch Preset.',
+  ],
+  [
+    'Extra local hostnames (Host check)',
+    'next-dev',
+    'Open via myapp.local (hosts file) on a local prod build.',
   ],
   [
     'Local-client header from the node half (LAN-safe)',
-    'empatalk',
+    'everything, node-half',
     'Open from another device on your LAN: no bar.',
   ],
   [
-    'Opt-out cookie (devtools_bar=off, legacy dev-bar=off)',
-    'respect',
+    'Opt-out cookie (devtools_bar=off, optOutCookies dev-bar=off)',
+    'everything, payload',
     'Buttons below.',
   ],
-  ['Hidden under the test runner', 'respect', 'PLAYGROUND_TEST=1 pnpm dev.'],
+  ['Hidden under the test runner', 'all', 'PLAYGROUND_TEST=1 pnpm dev.'],
   [
     'Lazy chunk: visitors never download it',
-    'respect, empatalk',
+    'all',
     'tools/check-not-shipped.mjs after a build.',
   ],
 ];
 
 export default async function Home() {
   const state = await readPlaygroundState();
-  const gate = await explainDevtoolsBarGate(state.profile.gate);
+  const gate = await explainDevtoolsBarGate({
+    ...state.profile.gate,
+    isTest: process.env.PLAYGROUND_TEST === '1',
+  });
   const h = await headers();
   const c = await cookies();
   const optedOut =
@@ -124,14 +136,14 @@ export default async function Home() {
 
       <h1>One devtools bar, every feature</h1>
       <p className='pg-lede'>
-        This app mounts <code>@interdisciplinary/devtools-bar</code> the way
-        youdesc, respect.click and empatalk will. The <strong>Profile</strong>{' '}
-        switch in the bar swaps between each app&apos;s configuration.
+        This app mounts <code>@interdisciplinary/devtools-bar</code> the way a
+        Next.js + Payload app does. The <strong>Preset</strong> switch in the
+        bar swaps between ways of wiring it.
       </p>
 
       <h2>Gate inspector</h2>
       <dl className='pg-gate'>
-        <dt>Profile</dt>
+        <dt>Preset</dt>
         <dd>
           <strong>{state.profileId}</strong>: {state.profile.description}
         </dd>
@@ -170,13 +182,13 @@ export default async function Home() {
               Set devtools_bar=off
             </a>
             <a className='pg-btn' href='/api/locale?optout=dev-bar'>
-              Set legacy dev-bar=off
+              Set dev-bar=off (optOutCookies)
             </a>
           </>
         )}
       </p>
 
-      <h2>Profiles</h2>
+      <h2>Presets</h2>
       <ul className='pg-profiles'>
         {PROFILE_IDS.map((id) => (
           <li
@@ -194,15 +206,15 @@ export default async function Home() {
           <thead>
             <tr>
               <th>Feature</th>
-              <th>From</th>
+              <th>Preset</th>
               <th>Try it</th>
             </tr>
           </thead>
           <tbody>
-            {FEATURES.map(([f, from, how]) => (
+            {FEATURES.map(([f, preset, how]) => (
               <tr key={f}>
                 <td>{f}</td>
-                <td>{from}</td>
+                <td>{preset}</td>
                 <td>{how}</td>
               </tr>
             ))}

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { LOCALES } from './profiles';
 
 /**
- * Stand-in for empatalk's `<LanguageSwitcher dropUp>`: a button whose menu is
+ * Stand-in for an app's drop-up `<LanguageSwitcher>`: a button whose menu is
  * `position: absolute; bottom: 100%` above it. If any ancestor inside the bar
  * clips overflow, the menu is cut off. Styled in a cascade layer, like
  * Tailwind 4 utilities, so an unlayered reset in the bar would override it.

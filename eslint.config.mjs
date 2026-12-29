@@ -13,6 +13,7 @@ export default defineConfig([
     '**/node_modules/**',
     '**/.next/**',
     '**/dist/**',
+    'apps/docs/out/**',
     '**/coverage/**',
     'tools/out/**',
     '**/next-env.d.ts',
@@ -55,14 +56,14 @@ export default defineConfig([
     },
   },
   {
-    // The playground is a Next app: Next's own rules apply there.
-    files: ['apps/playground/**/*.{js,jsx,ts,tsx}'],
+    // The playground and the docs site are Next apps: Next's own rules apply there.
+    files: ['apps/*/**/*.{js,jsx,ts,tsx}'],
     plugins: { '@next/next': nextPlugin },
     rules: {
       ...nextPlugin.configs.recommended.rules,
       ...nextPlugin.configs['core-web-vitals'].rules,
     },
-    settings: { next: { rootDir: 'apps/playground' } },
+    settings: { next: { rootDir: ['apps/playground', 'apps/docs'] } },
   },
   {
     files: ['**/*.test.{ts,tsx}'],

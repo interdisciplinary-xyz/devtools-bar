@@ -28,7 +28,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Lint, format, typecheck, tests
         run: pnpm gate
+      - name: Build the package for npm (dist/)
+        run: pnpm --filter @interdisciplinary/devtools-bar build
       - name: Build the playground
         run: pnpm build
       - name: The bar ships only in on-demand chunks
         run: pnpm check:not-shipped --allow-lazy
+      - name: Build the docs site
+        run: pnpm --filter @devtools-bar/docs build

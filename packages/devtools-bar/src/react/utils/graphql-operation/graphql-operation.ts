@@ -1,12 +1,33 @@
 import {
+  DEFAULT_GRAPHQL_ENDPOINTS,
   GRAPHQL_EXCERPT_LENGTH,
+  type GraphqlEndpoint,
   type GraphqlOperation,
   type GraphqlOperationType,
 } from './graphql-operation.constants';
 
-/** A GraphQL endpoint: Payload's `/api/graphql`, or any path ending in `/graphql`. */
-export const isGraphqlUrl = (url: URL): boolean =>
-  /\/graphql\/?$/.test(url.pathname);
+let endpoints: readonly GraphqlEndpoint[] = DEFAULT_GRAPHQL_ENDPOINTS;
+
+/**
+ * Which URLs the request log treats as GraphQL. A string matches the path
+ * exactly (with or without a trailing slash), a RegExp is tested against the
+ * path. `DevtoolsBar` sets it from its `graphql.endpoints` prop.
+ */
+export function setGraphqlEndpoints(
+  next: readonly GraphqlEndpoint[] | undefined
+): void {
+  endpoints = next && next.length > 0 ? next : DEFAULT_GRAPHQL_ENDPOINTS;
+}
+
+/** A GraphQL endpoint: by default Payload's `/api/graphql`, or any path ending in `/graphql`. */
+export const isGraphqlUrl = (url: URL): boolean => {
+  const path = url.pathname;
+  return endpoints.some((endpoint) =>
+    typeof endpoint === 'string'
+      ? path.replace(/\/$/, '') === endpoint.replace(/\/$/, '')
+      : endpoint.test(path)
+  );
+};
 
 /** djb2, base 36: short, stable, not cryptographic. */
 export const shortHash = (text: string): string => {
