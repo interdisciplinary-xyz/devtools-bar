@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { cornerAfterArrow, nearestCorner, readCorner, writeCorner } from './launcher-corner';
+import {
+  cornerAfterArrow,
+  nearestCorner,
+  readCorner,
+  writeCorner,
+} from './launcher-corner';
 
 const viewport = { width: 1000, height: 800 };
 

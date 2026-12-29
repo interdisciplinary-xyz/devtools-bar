@@ -25,7 +25,11 @@ export function DropUpLocaleSwitcher({ locale }: { locale: string }) {
         {locale.toUpperCase()} ▴
       </button>
       {open ? (
-        <span className='pg-dropup__menu' role='menu' data-testid='pg-dropup-menu'>
+        <span
+          className='pg-dropup__menu'
+          role='menu'
+          data-testid='pg-dropup-menu'
+        >
           {LOCALES.map((l) => (
             <a
               key={l}

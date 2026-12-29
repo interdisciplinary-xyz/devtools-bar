@@ -3,11 +3,11 @@
 One developer bar, `@interdisciplinary/devtools-bar`, shared by three apps. Today each app has its
 own copy, and the copies have drifted apart.
 
-| app | repo on disk | today |
-| --- | --- | --- |
-| **youdesc** | `~/Code/youtube-manager` (gh `interdisciplinary-xyz/youdesc`) | `src/domains/brand/components/dev-bar` + `admin-dev-bar`, gate `src/lib/routes/dev-host.ts` |
-| **respect.click** | `~/Code/respect.click` | `src/domains/layout/components/dev-bar` + `dev-bar-slot`, gate `src/lib/server/dev-host.ts` |
-| **empatalk** | `~/Code/empatalk-app` (monorepo, web in `apps/web`) | package `packages/dev-toolbar` (`@interdisciplinary/dev-toolbar`) + adapter `apps/web/src/app/(frontend)/dev-toolbar-with-app` |
+| app               | repo on disk                                                  | today                                                                                                                          |
+| ----------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **youdesc**       | `~/Code/youtube-manager` (gh `interdisciplinary-xyz/youdesc`) | `src/domains/brand/components/dev-bar` + `admin-dev-bar`, gate `src/lib/routes/dev-host.ts`                                    |
+| **respect.click** | `~/Code/respect.click`                                        | `src/domains/layout/components/dev-bar` + `dev-bar-slot`, gate `src/lib/server/dev-host.ts`                                    |
+| **empatalk**      | `~/Code/empatalk-app` (monorepo, web in `apps/web`)           | package `packages/dev-toolbar` (`@interdisciplinary/dev-toolbar`) + adapter `apps/web/src/app/(frontend)/dev-toolbar-with-app` |
 
 `tools/apps.json` is the single source for these paths. Tools and agents read it, so don't hard-code paths.
 

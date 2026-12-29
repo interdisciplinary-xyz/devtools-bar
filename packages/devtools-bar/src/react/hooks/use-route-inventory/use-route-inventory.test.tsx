@@ -4,10 +4,12 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 
 import { configureDevtoolsBar } from '../../utils/devtools-bar-config';
-import type { RouteInventoryState } from './use-route-inventory.constants';
 import { useRouteInventory } from './use-route-inventory';
+import type { RouteInventoryState } from './use-route-inventory.constants';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('useRouteInventory', () => {
   it('explains a 404 without assuming the app has a pnpm start:dev script', async () => {
@@ -26,14 +28,20 @@ describe('useRouteInventory', () => {
     });
     expect(state).toEqual({
       status: 'unavailable',
-      reason: "not served — this app doesn't mount @interdisciplinary/devtools-bar/node",
+      reason:
+        "not served — this app doesn't mount @interdisciplinary/devtools-bar/node",
     });
     await act(async () => root.unmount());
     fetchSpy.mockRestore();
   });
 
   it('reads /sitemap.xml itself, following an index, when the app has no node half', async () => {
-    configureDevtoolsBar({ storagePrefix: 't_', locales: [], defaultLocale: '', nodeHalf: false });
+    configureDevtoolsBar({
+      storagePrefix: 't_',
+      locales: [],
+      defaultLocale: '',
+      nodeHalf: false,
+    });
     const files: Record<string, string> = {
       '/sitemap.xml':
         '<sitemapindex><sitemap><loc>https://example.app/pages.xml</loc></sitemap></sitemapindex>',
@@ -42,7 +50,10 @@ describe('useRouteInventory', () => {
     };
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
-      .mockImplementation(async (input) => new Response(files[String(input)] ?? '', { status: 200 }));
+      .mockImplementation(
+        async (input) =>
+          new Response(files[String(input)] ?? '', { status: 200 })
+      );
     let state: RouteInventoryState | undefined;
     const Probe = () => {
       state = useRouteInventory(true);
@@ -60,12 +71,18 @@ describe('useRouteInventory', () => {
       ]);
       expect(state?.status).toBe('ready');
       expect(
-        state?.status === 'ready' ? state.items.map((item) => item.key).sort() : []
+        state?.status === 'ready'
+          ? state.items.map((item) => item.key).sort()
+          : []
       ).toEqual(['/', '/pricing']);
     } finally {
       await act(async () => root.unmount());
       fetchSpy.mockRestore();
-      configureDevtoolsBar({ storagePrefix: 'dev_', locales: [], defaultLocale: '' });
+      configureDevtoolsBar({
+        storagePrefix: 'dev_',
+        locales: [],
+        defaultLocale: '',
+      });
     }
   });
 });

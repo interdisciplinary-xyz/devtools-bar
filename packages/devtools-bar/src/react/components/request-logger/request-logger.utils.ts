@@ -1,6 +1,9 @@
 import { getDevtoolsBarConfig } from '../../utils/devtools-bar-config';
 import type { RequestLogStatus } from '../../utils/request-log';
-import { DEFAULT_REQUEST_LOGGER_PREFS, type RequestLoggerPrefs } from './request-logger.constants';
+import {
+  DEFAULT_REQUEST_LOGGER_PREFS,
+  type RequestLoggerPrefs,
+} from './request-logger.constants';
 
 export const isErrorStatus = (status: RequestLogStatus): boolean =>
   status === 'failed' || (typeof status === 'number' && status >= 400);
@@ -50,7 +53,9 @@ export const formatBytes = (bytes: number | null): string => {
 
 export const readRequestLoggerPrefs = (): RequestLoggerPrefs => {
   try {
-    const raw = localStorage.getItem(getDevtoolsBarConfig().storageKeys.local.TOOLBAR_LOGGER);
+    const raw = localStorage.getItem(
+      getDevtoolsBarConfig().storageKeys.local.TOOLBAR_LOGGER
+    );
     const parsed = raw ? (JSON.parse(raw) as Partial<RequestLoggerPrefs>) : {};
     return {
       view:
@@ -67,7 +72,7 @@ export const writeRequestLoggerPrefs = (prefs: RequestLoggerPrefs): void => {
   try {
     localStorage.setItem(
       getDevtoolsBarConfig().storageKeys.local.TOOLBAR_LOGGER,
-      JSON.stringify(prefs),
+      JSON.stringify(prefs)
     );
   } catch {
     // Blocked storage — prefs just won't persist.

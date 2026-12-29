@@ -116,7 +116,7 @@ The package ships TypeScript source, so Next has to compile it:
 ```js
 // next.config.mjs
 export default {
-  transpilePackages: ["@interdisciplinary/devtools-bar"],
+  transpilePackages: ['@interdisciplinary/devtools-bar'],
 };
 ```
 
@@ -124,19 +124,19 @@ Then three small files. The adapter is the only place that knows your app: links
 
 ```tsx
 // src/devtools/devtools-adapter.tsx
-"use client";
+'use client';
 
-import "@interdisciplinary/devtools-bar/styles.css";
-import { DevtoolsBar } from "@interdisciplinary/devtools-bar/react";
+import '@interdisciplinary/devtools-bar/styles.css';
+import { DevtoolsBar } from '@interdisciplinary/devtools-bar/react';
 
 export default function DevtoolsAdapter() {
   return (
     <DevtoolsBar
-      appId="myapp"
-      storagePrefix="myapp_"
+      appId='myapp'
+      storagePrefix='myapp_'
       links={[
-        { label: "Admin", href: "/admin" },
-        { label: "Design system", href: "/design-system", devOnly: true },
+        { label: 'Admin', href: '/admin' },
+        { label: 'Design system', href: '/design-system', devOnly: true },
       ]}
       features={{ serverRequestLog: false }}
     />
@@ -146,23 +146,23 @@ export default function DevtoolsAdapter() {
 
 ```tsx
 // src/devtools/devtools-lazy.tsx
-"use client";
+'use client';
 
-import dynamic from "next/dynamic";
+import dynamic from 'next/dynamic';
 
 // Its own chunk: a page whose gate says no never downloads the bar or its CSS.
-export const DevtoolsLazy = dynamic(() => import("./devtools-adapter"), {
+export const DevtoolsLazy = dynamic(() => import('./devtools-adapter'), {
   ssr: false,
 });
 ```
 
 ```tsx
 // src/devtools/devtools-mount.tsx: render it in your root layout's <body>
-import "server-only";
+import 'server-only';
 
-import { shouldRenderDevtoolsBar } from "@interdisciplinary/devtools-bar/next";
+import { shouldRenderDevtoolsBar } from '@interdisciplinary/devtools-bar/next';
 
-import { DevtoolsLazy } from "./devtools-lazy";
+import { DevtoolsLazy } from './devtools-lazy';
 
 export async function DevtoolsMount() {
   return (await shouldRenderDevtoolsBar()) ? <DevtoolsLazy /> : null;

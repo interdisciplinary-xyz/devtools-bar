@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RequestLogEntry } from '../../utils/request-log';
-import { DEFAULT_REQUEST_LOGGER_PREFS, REQUEST_LOGGER_VIEWS } from './request-logger.constants';
+import {
+  DEFAULT_REQUEST_LOGGER_PREFS,
+  REQUEST_LOGGER_VIEWS,
+} from './request-logger.constants';
 import {
   formatBytes,
   formatStatus,
@@ -9,20 +11,6 @@ import {
   sizeClassName,
   statusClassName,
 } from './request-logger.utils';
-
-const entry = (overrides: Partial<RequestLogEntry>): RequestLogEntry => ({
-  id: 'b1',
-  source: 'browser',
-  method: 'GET',
-  url: '/api/health',
-  page: '/',
-  via: null,
-  status: 200,
-  startedAt: 0,
-  durationMs: 5,
-  sizeBytes: 100,
-  ...overrides,
-});
 
 describe('request-logger utils', () => {
   it('treats 4xx, 5xx and network failures as errors', () => {
@@ -52,7 +40,10 @@ describe('request-logger utils', () => {
 
 describe('the API page view', () => {
   it('lists the route map first, then suggestions, and opens on the route map', () => {
-    expect(REQUEST_LOGGER_VIEWS.map((view) => view.value)).toEqual(['routes', 'suggestions']);
+    expect(REQUEST_LOGGER_VIEWS.map((view) => view.value)).toEqual([
+      'routes',
+      'suggestions',
+    ]);
     expect(DEFAULT_REQUEST_LOGGER_PREFS.view).toBe('routes');
   });
 });

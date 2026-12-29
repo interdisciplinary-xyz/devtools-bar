@@ -9,15 +9,18 @@ describe('the request log on GraphQL requests', () => {
   const realFetch = window.fetch;
 
   beforeAll(() => {
-    (globalThis as { happyDOM?: { setURL(url: string): void } }).happyDOM?.setURL(
-      'http://localhost/blog',
-    );
+    (
+      globalThis as { happyDOM?: { setURL(url: string): void } }
+    ).happyDOM?.setURL('http://localhost/blog');
     window.fetch = vi.fn(
       async () =>
-        new Response(JSON.stringify({ data: null, errors: [{ message: 'Forbidden' }] }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({ data: null, errors: [{ message: 'Forbidden' }] }),
+          {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }
+        )
     ) as typeof window.fetch;
     vi.stubEnv('NODE_ENV', 'development');
     installRequestLog();
@@ -37,7 +40,8 @@ describe('the request log on GraphQL requests', () => {
       }),
     });
     await response;
-    const entry = () => getRequestLogSnapshot().find((e) => e.url === '/api/graphql');
+    const entry = () =>
+      getRequestLogSnapshot().find((e) => e.url === '/api/graphql');
     expect(entry()).toMatchObject({
       status: 200,
       graphql: { name: 'Posts', type: 'query', depth: 3 },

@@ -22,7 +22,9 @@ const port = parseInt(process.env.PORT || '3100', 10);
 const app = next({ dev, hostname, port });
 const nextHandler = app.getRequestHandler();
 
-const devNode = dev ? await import('@interdisciplinary/devtools-bar/node') : null;
+const devNode = dev
+  ? await import('@interdisciplinary/devtools-bar/node')
+  : null;
 const warmUp = devNode
   ? devNode.withDevWarmUp(
       devNode.withDevRequestLog(nextHandler, {
@@ -41,6 +43,8 @@ createServer(handler)
     process.exit(1);
   })
   .listen(port, () => {
-    console.log(`> devtools-bar playground on http://localhost:${port} (${dev ? 'dev' : 'production'})`);
+    console.log(
+      `> devtools-bar playground on http://localhost:${port} (${dev ? 'dev' : 'production'})`
+    );
     warmUp?.start();
   });

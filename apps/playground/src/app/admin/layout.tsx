@@ -16,7 +16,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <Link href='/admin'>Dashboard</Link>
         <Link href='/admin/collections/users'>Users</Link>
         <Link href='/admin/collections/posts'>Posts</Link>
-        <a href='/'>View site</a>
+        <Link href='/'>View site</Link>
       </header>
       <main className='pg-main'>{children}</main>
       <DevtoolsBarMount shell='admin' />

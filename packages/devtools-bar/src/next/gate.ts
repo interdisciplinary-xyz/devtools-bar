@@ -80,7 +80,8 @@ const sameToken = (a: string, b: string): boolean => {
   return diff === 0;
 };
 
-const LOOPBACK = /^(localhost|\[::1\]|::1|127(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3})$/;
+const LOOPBACK =
+  /^(localhost|\[::1\]|::1|127(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3})$/;
 
 /**
  * THE render decision. Pure, so every row of the ship-check matrix is a unit
@@ -125,11 +126,17 @@ export function decideDevtoolsBar(
       return typeof input.localClientHeader === 'string' &&
         sameToken(input.localClientHeader, token)
         ? { render: true, reason: 'dev server, local client (header)' }
-        : { render: false, reason: 'dev server, not marked local by the node half' };
+        : {
+            render: false,
+            reason: 'dev server, not marked local by the node half',
+          };
     }
     return isLocalHostname(hostname)
       ? { render: true, reason: `dev server, local host ${hostname}` }
-      : { render: false, reason: `dev server, non-local host ${hostname || '∅'}` };
+      : {
+          render: false,
+          reason: `dev server, non-local host ${hostname || '∅'}`,
+        };
   }
 
   if (mode !== 'dev-or-local-host') {

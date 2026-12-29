@@ -14,11 +14,7 @@ import { readPlaygroundState } from './state';
  * `DevBarSlot`, youdesc's `AdminDevBar`). Mounted by every shell's layout,
  * including the fake Payload `/admin`, which has its own chrome.
  */
-export async function DevtoolsBarMount({
-  shell,
-}: {
-  shell: DevtoolsBarShell;
-}) {
+export async function DevtoolsBarMount({ shell }: { shell: DevtoolsBarShell }) {
   const state = await readPlaygroundState();
   const gate = await explainDevtoolsBarGate({
     ...state.profile.gate,

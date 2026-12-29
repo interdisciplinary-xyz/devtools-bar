@@ -64,9 +64,7 @@
         "apps/web/src/app/(frontend)/dev-toolbar-with-app",
         "scripts/tools/check-dev-toolbar-not-shipped.mjs"
       ],
-      "mountPoints": [
-        "apps/web/src/app/(frontend)/provider-tree.tsx"
-      ]
+      "mountPoints": ["apps/web/src/app/(frontend)/provider-tree.tsx"]
     }
   }
 }

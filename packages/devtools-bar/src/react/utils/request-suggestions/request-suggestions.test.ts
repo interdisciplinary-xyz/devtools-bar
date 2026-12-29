@@ -1,15 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RequestLogEntry } from '../request-log';
-import type { RouteMap, RouteMapRequest } from '../route-map/route-map.constants';
-import { createRouteMap, withLongestChains, withRequests } from '../route-map/route-map.utils';
+import type {
+  RouteMap,
+  RouteMapRequest,
+} from '../route-map/route-map.constants';
+import {
+  createRouteMap,
+  withLongestChains,
+  withRequests,
+} from '../route-map/route-map.utils';
 import {
   longestRequestChain,
   suggestRequestImprovements,
   urlTemplate,
 } from './request-suggestions';
 
-const request = (url: string, overrides: Partial<RouteMapRequest> = {}): RouteMapRequest => ({
+const request = (
+  url: string,
+  overrides: Partial<RouteMapRequest> = {}
+): RouteMapRequest => ({
   key: `browser GET ${url}`,
   source: 'browser',
   method: 'GET',
@@ -26,7 +36,7 @@ const run = (
   path: string,
   visits: number,
   requests: RouteMapRequest[],
-  longestChain?: string[],
+  longestChain?: string[]
 ): RouteMap => ({
   ...createRouteMap(0),
   paths: {
@@ -45,7 +55,7 @@ const entry = (
   id: string,
   url: string,
   startedAt: number,
-  durationMs: number,
+  durationMs: number
 ): RequestLogEntry => ({
   id,
   source: 'browser',
@@ -66,24 +76,28 @@ describe('urlTemplate', () => {
   it('replaces numbers, UUIDs and ObjectIds in the path and the query', () => {
     expect(urlTemplate('/api/posts/12')).toBe('/api/posts/:id');
     expect(urlTemplate('/api/media/65a1f0c2e4b0a1b2c3d4e5f6?depth=0')).toBe(
-      '/api/media/:id?depth=0',
+      '/api/media/:id?depth=0'
     );
-    expect(urlTemplate('/api/x?id=3f2b1c9a-0d4e-4b5f-8a6c-7d8e9f0a1b2c&b=1')).toBe(
-      '/api/x?b=1&id=:id',
+    expect(
+      urlTemplate('/api/x?id=3f2b1c9a-0d4e-4b5f-8a6c-7d8e9f0a1b2c&b=1')
+    ).toBe('/api/x?b=1&id=:id');
+    expect(urlTemplate('/api/posts?postId=7&limit=10')).toBe(
+      '/api/posts?limit=10&postId=:id'
     );
-    expect(urlTemplate('/api/posts?postId=7&limit=10')).toBe('/api/posts?limit=10&postId=:id');
     expect(urlTemplate('/api/posts')).toBe('/api/posts');
   });
 });
 
 describe('suggestRequestImprovements', () => {
   it('suggests nothing for a page that asks once for small, quick, healthy data', () => {
-    expect(suggestRequestImprovements(run('/', 2, [request('/api/a', { count: 2 })]))).toEqual([]);
+    expect(
+      suggestRequestImprovements(run('/', 2, [request('/api/a', { count: 2 })]))
+    ).toEqual([]);
   });
 
   it('flags a request made more than once per visit, as the server or the browser', () => {
     const [browser] = suggestRequestImprovements(
-      run('/terms', 1, [request('/api/t', { count: 2 })]),
+      run('/terms', 1, [request('/api/t', { count: 2 })])
     );
     expect(browser).toMatchObject({
       rule: 'duplicate',
@@ -95,8 +109,12 @@ describe('suggestRequestImprovements', () => {
 
     const [server] = suggestRequestImprovements(
       run('/terms', 1, [
-        request('/api/t', { source: 'server', key: 'server GET /api/t', count: 4 }),
-      ]),
+        request('/api/t', {
+          source: 'server',
+          key: 'server GET /api/t',
+          count: 4,
+        }),
+      ])
     );
     expect(server).toMatchObject({ rule: 'duplicate', severity: 'high' });
     expect(server!.fix).toMatch(/cache\(\)/);
@@ -106,7 +124,7 @@ describe('suggestRequestImprovements', () => {
     const map = run(
       '/blog',
       1,
-      [1, 2, 3].map((id) => request(`/api/posts/${id}`)),
+      [1, 2, 3].map((id) => request(`/api/posts/${id}`))
     );
     const [suggestion] = suggestRequestImprovements(map);
     expect(suggestion).toMatchObject({
@@ -124,11 +142,20 @@ describe('suggestRequestImprovements', () => {
       request('/api/gone', { lastStatus: 404 }),
       request('/api/down', { lastStatus: 'failed' }),
     ]);
-    expect(rules(map)).toEqual(['high failing', 'high heavy', 'medium failing', 'medium slow']);
+    expect(rules(map)).toEqual([
+      'high failing',
+      'high heavy',
+      'medium failing',
+      'medium slow',
+    ]);
   });
 
   it('flags a recorded waterfall', () => {
-    const chain = ['browser GET /api/a', 'browser GET /api/b', 'browser GET /api/c'];
+    const chain = [
+      'browser GET /api/a',
+      'browser GET /api/b',
+      'browser GET /api/c',
+    ];
     const [suggestion] = suggestRequestImprovements(run('/', 1, [], chain));
     expect(suggestion).toMatchObject({
       rule: 'waterfall',
@@ -154,7 +181,11 @@ describe('longestRequestChain', () => {
       entry('b3', '/api/c', 230, 50),
       entry('b4', '/api/parallel', 5, 400),
     ]);
-    expect(chain).toEqual(['browser GET /api/a', 'browser GET /api/b', 'browser GET /api/c']);
+    expect(chain).toEqual([
+      'browser GET /api/a',
+      'browser GET /api/b',
+      'browser GET /api/c',
+    ]);
   });
 
   it('does not chain requests that overlap or start long after', () => {
@@ -163,7 +194,7 @@ describe('longestRequestChain', () => {
         entry('b1', '/api/a', 0, 100),
         entry('b2', '/api/b', 50, 100),
         entry('b3', '/api/c', 2000, 10),
-      ]),
+      ])
     ).toHaveLength(1);
   });
 
@@ -175,7 +206,7 @@ describe('longestRequestChain', () => {
     ];
     const map = withLongestChains(
       withRequests(createRouteMap(0), entries, new Set(), 0).map,
-      entries,
+      entries
     );
     expect(map.paths['/terms']?.longestChain).toHaveLength(3);
     const shorter = entries.slice(0, 2);
@@ -186,7 +217,7 @@ describe('longestRequestChain', () => {
 const graphqlRequest = (
   name: string | null,
   overrides: Partial<NonNullable<RouteMapRequest['graphql']>> = {},
-  request: Partial<RouteMapRequest> = {},
+  request: Partial<RouteMapRequest> = {}
 ): RouteMapRequest => ({
   key: `browser POST /api/graphql query ${name ?? '#abc'}`,
   source: 'browser',
@@ -218,14 +249,18 @@ describe('suggestRequestImprovements on GraphQL', () => {
       graphqlRequest(
         'Post',
         { variants: ['a', 'b', 'c'] },
-        { key: 'browser POST /api/graphql query Post', count: 3 },
+        { key: 'browser POST /api/graphql query Post', count: 3 }
       ),
-      graphqlRequest('Tree', { depth: 7 }, { key: 'browser POST /api/graphql query Tree' }),
+      graphqlRequest(
+        'Tree',
+        { depth: 7 },
+        { key: 'browser POST /api/graphql query Tree' }
+      ),
       graphqlRequest(null),
       graphqlRequest(
         'IntrospectionQuery',
         { introspection: true },
-        { key: 'browser POST /api/graphql query IntrospectionQuery' },
+        { key: 'browser POST /api/graphql query IntrospectionQuery' }
       ),
     ]);
     const found = suggestRequestImprovements(map);
@@ -244,16 +279,22 @@ describe('suggestRequestImprovements on GraphQL', () => {
     // Per-item, not a duplicate: the same query with different variables.
     expect(found.some((s) => s.rule === 'duplicate')).toBe(false);
     expect(found.find((s) => s.rule === 'n-plus-one')!.fix).toMatch(
-      /where: \{ id: \{ in: \$ids \} \}/,
+      /where: \{ id: \{ in: \$ids \} \}/
     );
-    expect(found.find((s) => s.rule === 'unnamed')!.requests).toContain('{ me { id } }');
+    expect(found.find((s) => s.rule === 'unnamed')!.requests).toContain(
+      '{ me { id } }'
+    );
   });
 
   it('calls the same operation with the same variables twice a duplicate, with a GraphQL fix', () => {
     const [suggestion] = suggestRequestImprovements(
       run('/', 1, [
-        graphqlRequest('Me', {}, { key: 'browser POST /api/graphql query Me', count: 2 }),
-      ]),
+        graphqlRequest(
+          'Me',
+          {},
+          { key: 'browser POST /api/graphql query Me', count: 2 }
+        ),
+      ])
     );
     expect(suggestion).toMatchObject({
       rule: 'duplicate',

@@ -16,8 +16,12 @@ export function AssistStatus({ wide = false }: { wide?: boolean }) {
     return () => clearInterval(t);
   }, []);
   return (
-    <span className='pg-status' title='Simulated assistant status (youdesc status slot)'>
-      <span className='pg-status__dot' data-state={STATES[i]} /> assist: {STATES[i]}
+    <span
+      className='pg-status'
+      title='Simulated assistant status (youdesc status slot)'
+    >
+      <span className='pg-status__dot' data-state={STATES[i]} /> assist:{' '}
+      {STATES[i]}
       {wide ? <span>· quota 8,412/10,000 · claude-sonnet-5-6</span> : null}
     </span>
   );

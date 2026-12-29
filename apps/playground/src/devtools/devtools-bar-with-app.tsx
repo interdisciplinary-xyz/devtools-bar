@@ -19,8 +19,8 @@ import {
   type FakeUserId,
   LOCALES,
   PROFILE_IDS,
-  PROFILES,
   type ProfileId,
+  PROFILES,
   RELEASE_STAGES,
 } from './profiles';
 

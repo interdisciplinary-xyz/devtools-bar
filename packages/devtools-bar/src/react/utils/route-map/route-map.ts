@@ -13,13 +13,14 @@ import {
   createRouteMap,
   parseRouteMap,
   withAlias,
-  withRedirect,
   withLongestChains,
+  withRedirect,
   withRequests,
   withVisit,
 } from './route-map.utils';
 
-const storageKey = (): string => getDevtoolsBarConfig().storageKeys.local.ROUTE_MAP;
+const storageKey = (): string =>
+  getDevtoolsBarConfig().storageKeys.local.ROUTE_MAP;
 
 const readStored = (key: string): string | null => {
   try {
@@ -104,7 +105,12 @@ const commit = (state: RouteMapState, map: RouteMap) => {
 const ingestRequests = () => {
   const state = getState();
   const entries = getRequestLogSnapshot();
-  const { map, consumed } = withRequests(state.map, entries, state.recordedIds, Date.now());
+  const { map, consumed } = withRequests(
+    state.map,
+    entries,
+    state.recordedIds,
+    Date.now()
+  );
   if (consumed.length) {
     consumed.forEach((id) => state.recordedIds.add(id));
     commit(state, withLongestChains(map, entries));
@@ -184,7 +190,7 @@ export function setPendingRouteNavigation(target: string): void {
   try {
     sessionStorage.setItem(
       getDevtoolsBarConfig().storageKeys.session.ROUTE_MAP_PENDING_NAV,
-      JSON.stringify(pending),
+      JSON.stringify(pending)
     );
   } catch {
     // Blocked storage — redirects just won't be attributed.
@@ -195,9 +201,11 @@ export function setPendingRouteNavigation(target: string): void {
 export function takePendingRouteNavigation(): PendingRouteNavigation | null {
   try {
     const raw = sessionStorage.getItem(
-      getDevtoolsBarConfig().storageKeys.session.ROUTE_MAP_PENDING_NAV,
+      getDevtoolsBarConfig().storageKeys.session.ROUTE_MAP_PENDING_NAV
     );
-    sessionStorage.removeItem(getDevtoolsBarConfig().storageKeys.session.ROUTE_MAP_PENDING_NAV);
+    sessionStorage.removeItem(
+      getDevtoolsBarConfig().storageKeys.session.ROUTE_MAP_PENDING_NAV
+    );
     const pending = raw ? (JSON.parse(raw) as PendingRouteNavigation) : null;
     return pending &&
       typeof pending.target === 'string' &&
@@ -213,8 +221,9 @@ export function takePendingRouteNavigation(): PendingRouteNavigation | null {
 export function hasPendingRouteNavigation(): boolean {
   try {
     return (
-      sessionStorage.getItem(getDevtoolsBarConfig().storageKeys.session.ROUTE_MAP_PENDING_NAV) !==
-      null
+      sessionStorage.getItem(
+        getDevtoolsBarConfig().storageKeys.session.ROUTE_MAP_PENDING_NAV
+      ) !== null
     );
   } catch {
     return false;

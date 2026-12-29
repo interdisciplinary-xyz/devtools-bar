@@ -29,7 +29,11 @@ const MAX_SITEMAP_FILES = 50;
 const loadSitemapPaths = async (): Promise<string[]> => {
   const queue = ['/sitemap.xml'];
   const pages: string[] = [];
-  for (let fetched = 0; queue.length > 0 && fetched < MAX_SITEMAP_FILES; fetched += 1) {
+  for (
+    let fetched = 0;
+    queue.length > 0 && fetched < MAX_SITEMAP_FILES;
+    fetched += 1
+  ) {
     const url = queue.shift()!;
     const response = await fetchWithTimeout(
       url,
@@ -48,15 +52,13 @@ const loadSitemapPaths = async (): Promise<string[]> => {
 
 const loadFromSitemap = (): Promise<RouteInventoryState> =>
   loadSitemapPaths()
-    .then(
-      (sitemapPaths): RouteInventoryState => ({
-        status: 'ready',
-        items: buildRouteInventory(
-          { sitemapPaths, filePatterns: [] },
-          getDevtoolsBarConfig().localePrefixes
-        ),
-      })
-    )
+    .then((sitemapPaths): RouteInventoryState => ({
+      status: 'ready',
+      items: buildRouteInventory(
+        { sitemapPaths, filePatterns: [] },
+        getDevtoolsBarConfig().localePrefixes
+      ),
+    }))
     .catch((error: unknown): RouteInventoryState => {
       inventoryPromise = null;
       return {

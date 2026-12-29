@@ -1,6 +1,9 @@
 import type { RequestLogEntry } from '../request-log';
 import { requestKey } from '../request-log/request-key';
-import type { RouteMap, RouteMapRequest } from '../route-map/route-map.constants';
+import type {
+  RouteMap,
+  RouteMapRequest,
+} from '../route-map/route-map.constants';
 import {
   DUPLICATE_PER_VISIT,
   GRAPHQL_DEPTH,
@@ -48,7 +51,9 @@ export function urlTemplate(url: string): string {
     .map((pair) => {
       const [key, value = ''] = pair.split('=', 2);
       const decoded = safeDecode(value);
-      const isId = /^\d+$/.test(decoded) ? /id$/i.test(key ?? '') : ID_SEGMENT.test(decoded);
+      const isId = /^\d+$/.test(decoded)
+        ? /id$/i.test(key ?? '')
+        : ID_SEGMENT.test(decoded);
       return `${key}=${isId ? ':id' : value}`;
     })
     .sort();
@@ -56,7 +61,8 @@ export function urlTemplate(url: string): string {
 }
 
 /** Framework traffic the app's code doesn't write: not worth a suggestion. */
-const isFrameworkRequest = (url: string) => url.includes('/_next/') || /[?&]_rsc=/.test(url);
+const isFrameworkRequest = (url: string) =>
+  url.includes('/_next/') || /[?&]_rsc=/.test(url);
 
 /**
  * The request-log keys of the longest chain among `entries` in which each
@@ -64,7 +70,9 @@ const isFrameworkRequest = (url: string) => url.includes('/_next/') || /[?&]_rsc
  * ended, one source at a time: requests that look like they waited for each
  * other. Entries still pending, or without a duration, can't be placed.
  */
-export function longestRequestChain(entries: readonly RequestLogEntry[]): string[] {
+export function longestRequestChain(
+  entries: readonly RequestLogEntry[]
+): string[] {
   let best: string[] = [];
   for (const source of ['browser', 'server'] as const) {
     const timed = entries
@@ -73,7 +81,7 @@ export function longestRequestChain(entries: readonly RequestLogEntry[]): string
           entry.source === source &&
           entry.durationMs !== null &&
           entry.status !== 'pending' &&
-          !isFrameworkRequest(entry.url),
+          !isFrameworkRequest(entry.url)
       )
       .slice(-WATERFALL_MAX_ENTRIES)
       .sort((a, b) => a.startedAt - b.startedAt);
@@ -85,7 +93,11 @@ export function longestRequestChain(entries: readonly RequestLogEntry[]): string
       for (let j = 0; j < i; j += 1) {
         const before = timed[j]!;
         const gap = entry.startedAt - (before.startedAt + before.durationMs!);
-        if (gap >= 0 && gap <= WATERFALL_GAP_MS && length[j]! + 1 > length[i]!) {
+        if (
+          gap >= 0 &&
+          gap <= WATERFALL_GAP_MS &&
+          length[j]! + 1 > length[i]!
+        ) {
           length[i] = length[j]! + 1;
           previous[i] = j;
         }
@@ -107,19 +119,25 @@ export function longestRequestChain(entries: readonly RequestLogEntry[]): string
 
 const severity = (
   value: number,
-  thresholds: { medium: number; high: number },
+  thresholds: { medium: number; high: number }
 ): RequestSuggestionSeverity | null =>
-  value >= thresholds.high ? 'high' : value >= thresholds.medium ? 'medium' : null;
+  value >= thresholds.high
+    ? 'high'
+    : value >= thresholds.medium
+      ? 'medium'
+      : null;
 
 /** `METHOD url`, plus the operation for GraphQL (the key without its source). */
-const label = (request: Pick<RouteMapRequest, 'key'>) => request.key.split(' ').slice(1).join(' ');
+const label = (request: Pick<RouteMapRequest, 'key'>) =>
+  request.key.split(' ').slice(1).join(' ');
 
 const formatKb = (bytes: number) =>
   bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     : `${Math.round(bytes / 1024)} KB`;
 
-const formatMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
+const formatMs = (ms: number) =>
+  ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`;
 
 const DUPLICATE_FIX = {
   browser:
@@ -162,7 +180,10 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
   for (const route of Object.values(map.paths)) {
     const visits = Math.max(route.visits, 1);
     const requests = Object.values(route.requests);
-    const add = (suggestion: Omit<RequestSuggestion, 'id' | 'path'>, about: string) =>
+    const add = (
+      suggestion: Omit<RequestSuggestion, 'id' | 'path'>,
+      about: string
+    ) =>
       suggestions.push({
         ...suggestion,
         id: `${suggestion.rule} ${route.path} ${about}`,
@@ -172,7 +193,11 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
     for (const request of requests) {
       const status = request.lastStatus;
       const graphql = request.graphql;
-      if (graphql && graphql.maxErrors > 0 && !(typeof status === 'number' && status >= 400)) {
+      if (
+        graphql &&
+        graphql.maxErrors > 0 &&
+        !(typeof status === 'number' && status >= 400)
+      ) {
         add(
           {
             rule: 'failing',
@@ -181,25 +206,31 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
             requests: [label(request)],
             fix: 'GraphQL reports errors inside a 200: read `errors` in the response. Fix the resolver or the access rule, or stop asking for the field.',
           },
-          `${request.key} errors`,
+          `${request.key} errors`
         );
       }
-      if (status === 'failed' || (typeof status === 'number' && status >= 400)) {
+      if (
+        status === 'failed' ||
+        (typeof status === 'number' && status >= 400)
+      ) {
         add(
           {
             rule: 'failing',
             severity: status === 'failed' || status >= 500 ? 'high' : 'medium',
-            finding: status === 'failed' ? 'the request fails' : `answers ${status}`,
+            finding:
+              status === 'failed' ? 'the request fails' : `answers ${status}`,
             requests: [label(request)],
             fix: 'Fix the endpoint, or stop calling it from this page.',
           },
-          request.key,
+          request.key
         );
       }
       if (isFrameworkRequest(request.url)) {
         continue;
       }
-      const perItem = graphql ? severity(graphql.variants.length, GRAPHQL_PER_ITEM_VARIANTS) : null;
+      const perItem = graphql
+        ? severity(graphql.variants.length, GRAPHQL_PER_ITEM_VARIANTS)
+        : null;
       if (perItem) {
         add(
           {
@@ -209,11 +240,13 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
             requests: [label(request)],
             fix: GRAPHQL_FIX.perItem,
           },
-          request.key,
+          request.key
         );
       }
       const perVisit = request.count / visits;
-      const duplicate = perItem ? null : severity(perVisit, DUPLICATE_PER_VISIT);
+      const duplicate = perItem
+        ? null
+        : severity(perVisit, DUPLICATE_PER_VISIT);
       if (duplicate) {
         add(
           {
@@ -221,9 +254,11 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
             severity: duplicate,
             finding: `${Number.isInteger(perVisit) ? perVisit : perVisit.toFixed(1)} calls per visit`,
             requests: [label(request)],
-            fix: graphql ? GRAPHQL_FIX.duplicate : DUPLICATE_FIX[request.source],
+            fix: graphql
+              ? GRAPHQL_FIX.duplicate
+              : DUPLICATE_FIX[request.source],
           },
-          request.key,
+          request.key
         );
       }
       if (graphql) {
@@ -237,7 +272,7 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
               requests: [label(request)],
               fix: GRAPHQL_FIX.deep,
             },
-            request.key,
+            request.key
           );
         }
         if (graphql.name === null) {
@@ -249,7 +284,7 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
               requests: [label(request), graphql.excerpt],
               fix: GRAPHQL_FIX.unnamed,
             },
-            request.key,
+            request.key
           );
         }
         if (graphql.introspection) {
@@ -261,11 +296,14 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
               requests: [label(request)],
               fix: GRAPHQL_FIX.introspection,
             },
-            request.key,
+            request.key
           );
         }
       }
-      const heavy = request.sizeBytes === null ? null : severity(request.sizeBytes, HEAVY_BYTES);
+      const heavy =
+        request.sizeBytes === null
+          ? null
+          : severity(request.sizeBytes, HEAVY_BYTES);
       if (heavy) {
         add(
           {
@@ -277,10 +315,13 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
               ? GRAPHQL_FIX.heavy
               : 'Ask for less: Payload `select` and a lower `depth`, `limit` with pagination, or a smaller response from the route.',
           },
-          request.key,
+          request.key
         );
       }
-      const slow = request.maxDurationMs === null ? null : severity(request.maxDurationMs, SLOW_MS);
+      const slow =
+        request.maxDurationMs === null
+          ? null
+          : severity(request.maxDurationMs, SLOW_MS);
       if (slow) {
         add(
           {
@@ -290,7 +331,7 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
             requests: [label(request)],
             fix: SLOW_FIX[request.source],
           },
-          request.key,
+          request.key
         );
       }
     }
@@ -317,13 +358,14 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
             requests: [`${method} ${url}`],
             fix: 'Fetch them together: one list request (Payload REST `?where[id][in]=…`, or the Local API with `where: { id: { in: ids } }`) instead of one request per item.',
           },
-          template,
+          template
         );
       }
     }
 
     const queries = requests.filter(
-      (request) => request.graphql?.type === 'query' && request.source === 'browser',
+      (request) =>
+        request.graphql?.type === 'query' && request.source === 'browser'
     );
     const merge = severity(queries.length, GRAPHQL_MERGE_OPERATIONS);
     if (merge) {
@@ -335,7 +377,7 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
           requests: queries.map(label),
           fix: GRAPHQL_FIX.merge,
         },
-        'graphql queries',
+        'graphql queries'
       );
     }
 
@@ -350,7 +392,7 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
           requests: chain.map((key) => key.split(' ').slice(1).join(' ')),
           fix: 'If they don’t depend on each other, start them together with `Promise.all`. If they do, fetch the chain on the server in one place, or ask one endpoint for all of it.',
         },
-        chain.join('|'),
+        chain.join('|')
       );
     }
   }
@@ -358,7 +400,8 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
   return suggestions.sort(
     (a, b) =>
       (a.severity === b.severity ? 0 : a.severity === 'high' ? -1 : 1) ||
-      REQUEST_SUGGESTION_RULES[a.rule].rank - REQUEST_SUGGESTION_RULES[b.rule].rank ||
-      a.path.localeCompare(b.path),
+      REQUEST_SUGGESTION_RULES[a.rule].rank -
+        REQUEST_SUGGESTION_RULES[b.rule].rank ||
+      a.path.localeCompare(b.path)
   );
 }

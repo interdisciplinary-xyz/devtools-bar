@@ -1,7 +1,7 @@
-import type { RequestLogEntry } from '../request-log/request-log.constants';
 import { requestKey } from '../request-log/request-key';
-import { normalizeRoutePath } from '../route-inventory';
+import type { RequestLogEntry } from '../request-log/request-log.constants';
 import { longestRequestChain } from '../request-suggestions/request-suggestions';
+import { normalizeRoutePath } from '../route-inventory';
 import {
   ROUTE_MAP_GRAPHQL_VARIANTS,
   ROUTE_MAP_VERSION,
@@ -66,7 +66,11 @@ const emptyPath = (path: string, now: number): RouteMapPath => ({
   requests: {},
 });
 
-export function withVisit(map: RouteMap, rawPath: string, now: number): RouteMap {
+export function withVisit(
+  map: RouteMap,
+  rawPath: string,
+  now: number
+): RouteMap {
   const path = resolveRoutePath(map, rawPath);
   const current = map.paths[path] ?? emptyPath(path, now);
   return {
@@ -87,7 +91,7 @@ export function withRequests(
   map: RouteMap,
   entries: readonly RequestLogEntry[],
   recordedIds: ReadonlySet<string>,
-  now: number,
+  now: number
 ): { map: RouteMap; consumed: string[] } {
   const consumed: string[] = [];
   let paths = map.paths;
@@ -126,7 +130,13 @@ export function withRequests(
             sizeBytes: maxOf(previous?.sizeBytes, entry.sizeBytes),
             maxDurationMs: maxOf(previous?.maxDurationMs, entry.durationMs),
             ...(entry.graphql
-              ? { graphql: mergeGraphql(previous?.graphql, entry.graphql, entry.graphqlErrors) }
+              ? {
+                  graphql: mergeGraphql(
+                    previous?.graphql,
+                    entry.graphql,
+                    entry.graphqlErrors
+                  ),
+                }
               : {}),
           },
         },
@@ -134,7 +144,9 @@ export function withRequests(
     };
   }
 
-  return consumed.length ? { map: { ...map, paths }, consumed } : { map, consumed };
+  return consumed.length
+    ? { map: { ...map, paths }, consumed }
+    : { map, consumed };
 }
 
 /** The operation's record, with this entry's variables and errors folded in. */
@@ -152,7 +164,8 @@ const mergeGraphql = (
     excerpt: operation.excerpt,
     queryHash: operation.queryHash,
     variants:
-      variants.includes(operation.variablesHash) || variants.length >= ROUTE_MAP_GRAPHQL_VARIANTS
+      variants.includes(operation.variablesHash) ||
+      variants.length >= ROUTE_MAP_GRAPHQL_VARIANTS
         ? variants
         : [...variants, operation.variablesHash],
     maxErrors: Math.max(previous?.maxErrors ?? 0, errors ?? 0),
@@ -164,7 +177,7 @@ const maxOrNull = (a: number | null, b: number | null) =>
 
 const mergeRequests = (
   into: Record<string, RouteMapRequest>,
-  from: Record<string, RouteMapRequest>,
+  from: Record<string, RouteMapRequest>
 ): Record<string, RouteMapRequest> => {
   const merged = { ...into };
   for (const [key, request] of Object.entries(from)) {
@@ -174,16 +187,28 @@ const mergeRequests = (
           ...request,
           count: existing.count + request.count,
           sizeBytes: maxOrNull(existing.sizeBytes, request.sizeBytes),
-          maxDurationMs: maxOrNull(existing.maxDurationMs, request.maxDurationMs),
+          maxDurationMs: maxOrNull(
+            existing.maxDurationMs,
+            request.maxDurationMs
+          ),
           ...(existing.graphql && request.graphql
             ? {
                 graphql: {
                   ...request.graphql,
-                  depth: Math.max(existing.graphql.depth, request.graphql.depth),
+                  depth: Math.max(
+                    existing.graphql.depth,
+                    request.graphql.depth
+                  ),
                   variants: [
-                    ...new Set([...existing.graphql.variants, ...request.graphql.variants]),
+                    ...new Set([
+                      ...existing.graphql.variants,
+                      ...request.graphql.variants,
+                    ]),
                   ].slice(0, ROUTE_MAP_GRAPHQL_VARIANTS),
-                  maxErrors: Math.max(existing.graphql.maxErrors, request.graphql.maxErrors),
+                  maxErrors: Math.max(
+                    existing.graphql.maxErrors,
+                    request.graphql.maxErrors
+                  ),
                 },
               }
             : {}),
@@ -202,7 +227,7 @@ export function withAlias(
   map: RouteMap,
   landedPath: string,
   targetPath: string,
-  now: number,
+  now: number
 ): RouteMap {
   const landed = normalizeRoutePath(landedPath);
   const target = normalizeRoutePath(targetPath);
@@ -221,7 +246,10 @@ export function withAlias(
             ...current,
             visits: current.visits + moved.visits,
             firstSeenAt: Math.min(current.firstSeenAt, moved.firstSeenAt),
-            lastVisitedAt: maxOrNull(current.lastVisitedAt, moved.lastVisitedAt),
+            lastVisitedAt: maxOrNull(
+              current.lastVisitedAt,
+              moved.lastVisitedAt
+            ),
             requests: mergeRequests(current.requests, moved.requests),
           }
         : current,
@@ -230,7 +258,11 @@ export function withAlias(
 }
 
 /** `from` redirected to another known route `to` — tested, data stays put. */
-export const withRedirect = (map: RouteMap, from: string, to: string): RouteMap => ({
+export const withRedirect = (
+  map: RouteMap,
+  from: string,
+  to: string
+): RouteMap => ({
   ...map,
   redirects: {
     ...map.redirects,
@@ -243,7 +275,10 @@ export const withRedirect = (map: RouteMap, from: string, to: string): RouteMap 
  * requests for it (`longestRequestChain`). Returns the same map when no
  * route got a longer chain, so callers can skip a save.
  */
-export function withLongestChains(map: RouteMap, entries: readonly RequestLogEntry[]): RouteMap {
+export function withLongestChains(
+  map: RouteMap,
+  entries: readonly RequestLogEntry[]
+): RouteMap {
   const byPath = new Map<string, RequestLogEntry[]>();
   for (const entry of entries) {
     if (entry.status === 'pending' || !isPagePath(entry.page)) {
@@ -256,7 +291,11 @@ export function withLongestChains(map: RouteMap, entries: readonly RequestLogEnt
   for (const [path, pageEntries] of byPath) {
     const current = paths[path];
     const chain = longestRequestChain(pageEntries);
-    if (current && chain.length > (current.longestChain?.length ?? 0) && chain.length > 1) {
+    if (
+      current &&
+      chain.length > (current.longestChain?.length ?? 0) &&
+      chain.length > 1
+    ) {
       paths = { ...paths, [path]: { ...current, longestChain: chain } };
     }
   }

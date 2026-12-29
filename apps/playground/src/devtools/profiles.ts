@@ -23,7 +23,10 @@ export type Profile = {
    * empatalk's `<LanguageSwitcher dropUp>` (a menu that opens above the bar);
    * `status: 'wide'` is youdesc's real readout (locale + quota + model id).
    */
-  slots: { locale: false | 'inline' | 'drop-up'; status: false | 'short' | 'wide' };
+  slots: {
+    locale: false | 'inline' | 'drop-up';
+    status: false | 'short' | 'wide';
+  };
   switches: { releaseStage: boolean; user: boolean };
   /** Shown beside the app id (empatalk's brand). */
   brandLabel?: string;

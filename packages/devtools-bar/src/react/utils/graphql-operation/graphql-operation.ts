@@ -5,7 +5,8 @@ import {
 } from './graphql-operation.constants';
 
 /** A GraphQL endpoint: Payload's `/api/graphql`, or any path ending in `/graphql`. */
-export const isGraphqlUrl = (url: URL): boolean => /\/graphql\/?$/.test(url.pathname);
+export const isGraphqlUrl = (url: URL): boolean =>
+  /\/graphql\/?$/.test(url.pathname);
 
 /** djb2, base 36: short, stable, not cryptographic. */
 export const shortHash = (text: string): string => {
@@ -18,7 +19,9 @@ export const shortHash = (text: string): string => {
 
 /** The query without comments and string contents, so braces and names in them don't count. */
 const stripNoise = (query: string) =>
-  query.replace(/"""[\s\S]*?"""|"(?:\\.|[^"\\])*"/g, '""').replace(/#[^\n]*/g, '');
+  query
+    .replace(/"""[\s\S]*?"""|"(?:\\.|[^"\\])*"/g, '""')
+    .replace(/#[^\n]*/g, '');
 
 /** Deepest `{` nesting outside argument lists, so `where: { id: { in } }` adds nothing. */
 export const selectionDepth = (query: string): number => {
@@ -34,19 +37,22 @@ export const selectionDepth = (query: string): number => {
   return max;
 };
 
-const OPERATION = /(?:^|[\s}])(query|mutation|subscription)\b\s*([_A-Za-z][_0-9A-Za-z]*)?/g;
+const OPERATION =
+  /(?:^|[\s}])(query|mutation|subscription)\b\s*([_A-Za-z][_0-9A-Za-z]*)?/g;
 
 /** The operation `operationName` picks, else the document's first one. */
 const describeDocument = (
   query: string,
-  operationName: string | null,
+  operationName: string | null
 ): { name: string | null; type: GraphqlOperationType } => {
   const clean = stripNoise(query).trim();
   const operations = [...clean.matchAll(OPERATION)].map((match) => ({
     type: match[1] as GraphqlOperationType,
     name: match[2] ?? null,
   }));
-  const chosen = operations.find((op) => operationName && op.name === operationName);
+  const chosen = operations.find(
+    (op) => operationName && op.name === operationName
+  );
   if (chosen) return chosen;
   if (clean.startsWith('{')) return { name: operationName, type: 'query' };
   return operations[0]
@@ -56,7 +62,7 @@ const describeDocument = (
 
 const describe = (
   payload: { query?: unknown; operationName?: unknown; variables?: unknown },
-  batch: number,
+  batch: number
 ): GraphqlOperation | null => {
   if (typeof payload.query !== 'string') return null;
   const operationName =
@@ -71,7 +77,10 @@ const describe = (
     introspection: /\b__schema\b|\b__type\s*\(/.test(stripNoise(payload.query)),
     variablesHash: shortHash(JSON.stringify(payload.variables ?? null)),
     queryHash: shortHash(payload.query.replace(/\s+/g, ' ').trim()),
-    excerpt: payload.query.replace(/\s+/g, ' ').trim().slice(0, GRAPHQL_EXCERPT_LENGTH),
+    excerpt: payload.query
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, GRAPHQL_EXCERPT_LENGTH),
     batch,
   };
 };
@@ -90,12 +99,17 @@ const parseVariables = (raw: string | null) => {
  * first operation), else from a GET's search params. `null` when it carries
  * none (a persisted query, a multipart upload, an unreadable body).
  */
-export function parseGraphqlRequest(body: string | null, url: URL): GraphqlOperation | null {
+export function parseGraphqlRequest(
+  body: string | null,
+  url: URL
+): GraphqlOperation | null {
   if (body) {
     try {
       const parsed: unknown = JSON.parse(body);
       if (Array.isArray(parsed)) {
-        return parsed.length ? describe(parsed[0] as object, parsed.length) : null;
+        return parsed.length
+          ? describe(parsed[0] as object, parsed.length)
+          : null;
       }
       return parsed && typeof parsed === 'object' ? describe(parsed, 1) : null;
     } catch {
@@ -110,7 +124,7 @@ export function parseGraphqlRequest(body: string | null, url: URL): GraphqlOpera
           operationName: url.searchParams.get('operationName'),
           variables: parseVariables(url.searchParams.get('variables')),
         },
-        1,
+        1
       )
     : null;
 }
@@ -128,7 +142,7 @@ export function countGraphqlErrors(body: string): number {
         Array.isArray((result as { errors?: unknown }).errors)
           ? (result as { errors: unknown[] }).errors.length
           : 0),
-      0,
+      0
     );
   } catch {
     return 0;

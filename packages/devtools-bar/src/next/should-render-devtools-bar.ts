@@ -28,7 +28,10 @@ export async function explainDevtoolsBarGate(
   options: DevtoolsBarGateOptions = {}
 ): Promise<DevtoolsBarGateDecision> {
   const nodeEnv = process.env.NODE_ENV;
-  if (nodeEnv !== 'development' && (options.mode ?? 'dev-only') === 'dev-only') {
+  if (
+    nodeEnv !== 'development' &&
+    (options.mode ?? 'dev-only') === 'dev-only'
+  ) {
     return { render: false, reason: 'production build (dev-only mode)' };
   }
   const [h, c] = await Promise.all([headers(), cookies()]);

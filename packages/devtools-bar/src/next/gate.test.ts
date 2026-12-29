@@ -4,7 +4,11 @@ import { decideDevtoolsBar, type DevtoolsBarGateInput } from './gate';
 
 const TOKEN = 'a'.repeat(64);
 
-const input = (over: Partial<DevtoolsBarGateInput> & { cookies?: Record<string, string> } = {}): DevtoolsBarGateInput => ({
+const input = (
+  over: Partial<DevtoolsBarGateInput> & {
+    cookies?: Record<string, string>;
+  } = {}
+): DevtoolsBarGateInput => ({
   nodeEnv: 'development',
   host: 'localhost:3000',
   localClientHeader: null,
@@ -19,9 +23,14 @@ describe('decideDevtoolsBar', () => {
     it('shows on localhost (host check)', () => {
       expect(decideDevtoolsBar(input()).render).toBe(true);
     });
-    it.each(['127.0.0.1:3000', '127.4.5.6', '[::1]:3000', 'youdesc.local', 'app.localhost'])(
-      'shows on local host %s',
-      (host) => expect(decideDevtoolsBar(input({ host })).render).toBe(true)
+    it.each([
+      '127.0.0.1:3000',
+      '127.4.5.6',
+      '[::1]:3000',
+      'youdesc.local',
+      'app.localhost',
+    ])('shows on local host %s', (host) =>
+      expect(decideDevtoolsBar(input({ host })).render).toBe(true)
     );
     it.each([
       '192.168.1.20:3000',
@@ -33,21 +42,32 @@ describe('decideDevtoolsBar', () => {
       '[::1]evil:80',
       'localhost:3000@evil.com',
       '127.0.0.1.nip.io',
-    ])(
-      'hides on non-local host %s',
-      (host) => expect(decideDevtoolsBar(input({ host })).render).toBe(false)
+    ])('hides on non-local host %s', (host) =>
+      expect(decideDevtoolsBar(input({ host })).render).toBe(false)
     );
     it('header mode: needs the node-half mark, whatever the Host says', () => {
       const opts = { localClient: 'header' as const };
       expect(decideDevtoolsBar(input(), opts).render).toBe(false);
-      expect(decideDevtoolsBar(input({ localClientHeader: TOKEN }), opts).render).toBe(true);
+      expect(
+        decideDevtoolsBar(input({ localClientHeader: TOKEN }), opts).render
+      ).toBe(true);
       // LAN device on Portless `myapp.local`: the node half never marks it.
-      expect(decideDevtoolsBar(input({ host: 'myapp.local' }), opts).render).toBe(false);
+      expect(
+        decideDevtoolsBar(input({ host: 'myapp.local' }), opts).render
+      ).toBe(false);
     });
     it('header mode: a forged constant or wrong token is not the mark', () => {
       const opts = { localClient: 'header' as const };
-      for (const forged of ['1', 'true', 'b'.repeat(64), `${TOKEN}x`, TOKEN.slice(1)]) {
-        expect(decideDevtoolsBar(input({ localClientHeader: forged }), opts).render).toBe(false);
+      for (const forged of [
+        '1',
+        'true',
+        'b'.repeat(64),
+        `${TOKEN}x`,
+        TOKEN.slice(1),
+      ]) {
+        expect(
+          decideDevtoolsBar(input({ localClientHeader: forged }), opts).render
+        ).toBe(false);
       }
     });
     it('header mode: without the node half (no token) nothing is local', () => {
@@ -55,15 +75,23 @@ describe('decideDevtoolsBar', () => {
       const opts = { localClient: 'header' as const };
       for (const localClientToken of [undefined, null, '']) {
         expect(
-          decideDevtoolsBar(input({ localClientToken, localClientHeader: '1' }), opts).render
+          decideDevtoolsBar(
+            input({ localClientToken, localClientHeader: '1' }),
+            opts
+          ).render
         ).toBe(false);
         expect(
-          decideDevtoolsBar(input({ localClientToken, localClientHeader: '' }), opts).render
+          decideDevtoolsBar(
+            input({ localClientToken, localClientHeader: '' }),
+            opts
+          ).render
         ).toBe(false);
       }
     });
     it('host mode: x.localhost is local under next dev', () => {
-      expect(decideDevtoolsBar(input({ host: 'x.localhost:3000' })).render).toBe(true);
+      expect(
+        decideDevtoolsBar(input({ host: 'x.localhost:3000' })).render
+      ).toBe(true);
     });
   });
 
@@ -74,12 +102,18 @@ describe('decideDevtoolsBar', () => {
     });
     it('dev-only: a forged local-client header changes nothing', () => {
       expect(
-        decideDevtoolsBar(input({ nodeEnv: 'production', localClientHeader: '1' }), { localClient: 'header' }).render
+        decideDevtoolsBar(
+          input({ nodeEnv: 'production', localClientHeader: '1' }),
+          { localClient: 'header' }
+        ).render
       ).toBe(false);
     });
     it.each(['localhost:3000', '127.0.0.1', '[::1]:3000'])(
       'dev-or-local-host: shown on loopback %s',
-      (host) => expect(decideDevtoolsBar(prod(host), { mode: 'dev-or-local-host' }).render).toBe(true)
+      (host) =>
+        expect(
+          decideDevtoolsBar(prod(host), { mode: 'dev-or-local-host' }).render
+        ).toBe(true)
     );
     it.each([
       'respect.click',
@@ -92,27 +126,39 @@ describe('decideDevtoolsBar', () => {
       '[::1].evil.com',
       '[::1]evil:80',
       'localhost:3000@evil.com',
-    ])(
-      'dev-or-local-host: hidden on %s',
-      (host) => expect(decideDevtoolsBar(prod(host), { mode: 'dev-or-local-host' }).render).toBe(false)
+    ])('dev-or-local-host: hidden on %s', (host) =>
+      expect(
+        decideDevtoolsBar(prod(host), { mode: 'dev-or-local-host' }).render
+      ).toBe(false)
     );
     it('dev-or-local-host: a forged local-client header does not beat a remote Host', () => {
       expect(
         decideDevtoolsBar(
-          input({ nodeEnv: 'production', localClientHeader: '1', host: 'evil.com' }),
+          input({
+            nodeEnv: 'production',
+            localClientHeader: '1',
+            host: 'evil.com',
+          }),
           { mode: 'dev-or-local-host' }
         ).render
       ).toBe(false);
       expect(
         decideDevtoolsBar(
-          input({ nodeEnv: 'production', localClientHeader: TOKEN, host: 'evil.com' }),
+          input({
+            nodeEnv: 'production',
+            localClientHeader: TOKEN,
+            host: 'evil.com',
+          }),
           { mode: 'dev-or-local-host', localClient: 'header' }
         ).render
       ).toBe(false);
     });
     it('dev-or-local-host: extra local hostnames are opt-in', () => {
       expect(
-        decideDevtoolsBar(prod('youdesc.local'), { mode: 'dev-or-local-host', extraLocalHostnames: ['youdesc.local'] }).render
+        decideDevtoolsBar(prod('youdesc.local'), {
+          mode: 'dev-or-local-host',
+          extraLocalHostnames: ['youdesc.local'],
+        }).render
       ).toBe(true);
     });
   });
@@ -120,19 +166,27 @@ describe('decideDevtoolsBar', () => {
   describe('opt-outs', () => {
     it('hides under the test runner unless the app opts in', () => {
       expect(decideDevtoolsBar(input(), { isTest: true }).render).toBe(false);
-      expect(decideDevtoolsBar(input(), { isTest: true, showInTests: true }).render).toBe(true);
+      expect(
+        decideDevtoolsBar(input(), { isTest: true, showInTests: true }).render
+      ).toBe(true);
     });
     it('honours devtools_bar=off', () => {
-      expect(decideDevtoolsBar(input({ cookies: { devtools_bar: 'off' } })).render).toBe(false);
+      expect(
+        decideDevtoolsBar(input({ cookies: { devtools_bar: 'off' } })).render
+      ).toBe(false);
     });
     it("honours a legacy cookie (respect.click's dev-bar=off)", () => {
       const i = input({ cookies: { 'dev-bar': 'off' } });
       expect(decideDevtoolsBar(i).render).toBe(true);
-      expect(decideDevtoolsBar(i, { legacyOptOutCookies: ['dev-bar'] }).render).toBe(false);
+      expect(
+        decideDevtoolsBar(i, { legacyOptOutCookies: ['dev-bar'] }).render
+      ).toBe(false);
     });
   });
 
   it('always explains itself', () => {
-    expect(decideDevtoolsBar(input({ nodeEnv: 'production' })).reason).toMatch(/production/);
+    expect(decideDevtoolsBar(input({ nodeEnv: 'production' })).reason).toMatch(
+      /production/
+    );
   });
 });
