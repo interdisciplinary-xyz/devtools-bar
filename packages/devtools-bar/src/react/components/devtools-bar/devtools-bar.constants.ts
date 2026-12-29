@@ -82,7 +82,7 @@ export type DevtoolsBarFeatures = {
   serverRequestLog?: boolean;
   /** The route-map view, coverage and autoplay inside the logger. Default = requestLogger. */
   routeMap?: boolean;
-  /** Extra distance in px between the launcher and its corner (default 0, on top of 16px). */
+  /** Extra distance in px between the launcher and its corner (default 0, on top of 20px, Next's own). */
   launcherOffset?: number;
 };
 

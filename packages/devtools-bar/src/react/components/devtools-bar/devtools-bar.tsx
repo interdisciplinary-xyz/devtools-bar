@@ -233,7 +233,7 @@ export const DevtoolsBar = ({
 
   const style = {
     '--dtb-z': zIndex,
-    '--dtb-offset': `${16 + (features.launcherOffset ?? 0)}px`,
+    '--dtb-offset': `${20 + (features.launcherOffset ?? 0)}px`,
     ...(drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : {}),
   } as CSSProperties;
 
