@@ -2,6 +2,17 @@
   "name": "@interdisciplinary/devtools-bar",
   "version": "0.1.0",
   "description": "Developer tools for Next.js + Payload apps in one floating launcher: links, switches, a route map and request fixes.",
+  "license": "MIT",
+  "author": "Interdisciplinary sp. z o.o.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/interdisciplinary-xyz/devtools-bar.git",
+    "directory": "packages/devtools-bar"
+  },
+  "homepage": "https://github.com/interdisciplinary-xyz/devtools-bar#readme",
+  "bugs": {
+    "url": "https://github.com/interdisciplinary-xyz/devtools-bar/issues"
+  },
   "private": true,
   "type": "module",
   "sideEffects": [

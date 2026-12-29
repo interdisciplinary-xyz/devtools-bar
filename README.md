@@ -28,7 +28,8 @@ gate) and D4 (distribution).
 7. [Entry points](#entry-points)
 8. [Development](#development)
 9. [Documentation](#documentation)
-10. [License](#license)
+10. [Contributing](#contributing)
+11. [License](#license)
 
 ---
 
@@ -272,6 +273,15 @@ branch-flow rules; it is also the pre-push hook. Work lands on `feat/*` branches
 
 ---
 
+## Contributing
+
+Issues and pull requests are welcome: read [CONTRIBUTING.md](./CONTRIBUTING.md) for the setup, the
+branch to target and the commit format. Report security issues privately, as
+[SECURITY.md](./SECURITY.md) describes. Everyone taking part follows the
+[Code of Conduct](./CODE_OF_CONDUCT.md).
+
+---
+
 ## License
 
-Private and unlicensed. All rights reserved, Interdisciplinary sp. z o.o.
+[MIT](./LICENSE), © 2026 Interdisciplinary sp. z o.o.

@@ -1,6 +1,16 @@
 {
   "name": "devtools-bar-workspace",
   "version": "0.1.0",
+  "license": "MIT",
+  "author": "Interdisciplinary sp. z o.o.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/interdisciplinary-xyz/devtools-bar.git"
+  },
+  "homepage": "https://github.com/interdisciplinary-xyz/devtools-bar#readme",
+  "bugs": {
+    "url": "https://github.com/interdisciplinary-xyz/devtools-bar/issues"
+  },
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.6.2",
