@@ -1,0 +1,35 @@
+# Publishes @interdisciplinary/devtools-bar to npm when a v* tag is pushed (Michał tags main after a
+# release). Needs the NPM_TOKEN secret: an npm automation token of an account that owns the
+# @interdisciplinary scope. Provenance links each version to this workflow run.
+name: publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: The tag matches the package version
+        run: |
+          version=$(node -p "require('./packages/devtools-bar/package.json').version")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME, package $version"; exit 1; }
+      - run: pnpm gate
+      - name: Publish
+        run: pnpm --filter @interdisciplinary/devtools-bar publish --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

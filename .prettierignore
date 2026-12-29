@@ -13,3 +13,4 @@ CHANGELOG.md
 # Author-formatted prose: decisions, plans and agent instructions keep their own line breaks
 docs
 .claude
+dist
