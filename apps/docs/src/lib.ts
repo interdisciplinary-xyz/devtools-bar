@@ -18,6 +18,7 @@ export const NAV: { section: string; items: NavItem[] }[] = [
     items: [
       { title: 'The panel', href: '/docs/panel/' },
       { title: 'Route map and suggestions', href: '/docs/requests/' },
+      { title: 'Stack integrations', href: '/docs/integrations/' },
       { title: 'Configuration', href: '/docs/configuration/' },
       { title: 'Never visible to a user', href: '/docs/safety/' },
     ],

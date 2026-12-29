@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { Wrench } from '@/components/wrench';
 import { asset, REPO } from '@/lib';
 
+const STACK = ['Next.js', 'Payload CMS', 'TypeScript', 'React', 'Tailwind CSS', 'GraphQL'];
+
 const FEATURES = [
   {
     tag: 'route map',
@@ -31,8 +33,8 @@ const FEATURES = [
   },
   {
     tag: 'stack',
-    title: 'Brings its own CSS',
-    body: 'Next.js 15.5–16 and React 19, with Tailwind 3, 4 or plain CSS. Scoped styles and inline icons: nothing to configure in your theme.',
+    title: 'One package for the stack',
+    body: 'A Next gate component, a Payload plugin for /admin, a Tailwind theme mapping and GraphQL-aware suggestions. TypeScript, with its own scoped CSS.',
   },
 ];
 
@@ -71,12 +73,22 @@ export default function Home() {
                 View on GitHub
               </a>
             </div>
-            <p className='text-muted mt-9 font-mono text-xs'>
-              Not yet tagged: until v0.1.0, apps install a packed tarball.{' '}
+            <pre className='border-line bg-panel mt-9 inline-block rounded-lg border px-4 py-2.5 font-mono text-[13px] text-zinc-300'>
+              <span className='text-muted select-none'>$ </span>pnpm add @interdisciplinary/devtools-bar
+            </pre>
+            <p className='text-muted mt-3 font-mono text-xs'>
+              On npm from v0.1.0; until the tag, install a packed tarball.{' '}
               <Link href='/docs/quick-start/' className='text-accent hover:underline'>
                 How
               </Link>
             </p>
+            <ul className='mt-8 flex flex-wrap gap-2 font-mono text-[11px] tracking-wide text-zinc-400'>
+              {STACK.map((name) => (
+                <li key={name} className='border-line rounded-full border px-3 py-1'>
+                  {name}
+                </li>
+              ))}
+            </ul>
           </div>
           <div className='relative'>
             {/* eslint-disable-next-line @next/next/no-img-element -- static export */}

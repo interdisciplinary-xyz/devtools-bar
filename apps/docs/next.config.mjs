@@ -8,6 +8,7 @@ const withMDX = createMDX({
     // Strings, not imports: Turbopack passes the options to its MDX loader.
     remarkPlugins: ['remark-gfm'],
     rehypePlugins: [
+      'rehype-slug',
       ['rehype-pretty-code', { theme: 'github-dark-dimmed', keepBackground: false }],
     ],
   },
