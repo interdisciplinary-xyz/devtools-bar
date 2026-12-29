@@ -55,5 +55,6 @@ as before (ADR 0001 D4), with `withDevtoolsBar` adding `transpilePackages`.
   the contract skill.
 - The three apps can delete their admin wrappers and mount files in favour of the plugin and the
   gate component; nothing forces them to, since the old wiring keeps working.
-- Publishing needs an npm account that owns the `@interdisciplinary` scope and an `NPM_TOKEN`
-  secret in the repository. Until then the tag install stays the documented path.
+- Publishing needs an npm account that owns the `@interdisciplinary` scope. A maintainer
+  publishes with `pnpm release:publish` from their own `npm login` (no hosted CI, no `NPM_TOKEN`;
+  docs/process/release-manager.md). Until then the tag install stays the documented path.

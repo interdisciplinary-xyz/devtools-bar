@@ -1,6 +1,6 @@
 ---
 status: canonical
-verified: 2026-12-28
+verified: 2026-12-29
 owner: release-manager
 scope:
   [
@@ -9,12 +9,13 @@ scope:
     commitlint.config.mjs,
     package.json,
     packages/devtools-bar/package.json,
-    .github/workflows/pr-base.yml,
+    tools/qa,
+    tools/release,
     tools/harness/pr-base.mjs,
     .claude/hooks/pr-base.mjs,
     .claude/hooks/guard-consumer-repos.mjs,
   ]
-summary: Branch flow feat → scope → release → main, PR titles, pin-at-cut, Conventional Commits, the local gate, releasing a package version, and how consumer apps pick a version up
+summary: Branch flow feat → scope → release → main, PR titles, pin-at-cut, Conventional Commits, local QA with no GitHub Actions, releasing and publishing a package version, and how consumer apps pick a version up
 ---
 
 # Branching, release and changelog policy
@@ -24,7 +25,7 @@ Przyciągnij Wspomnienia), the flow respect.click and empatalk use as well. It's
 library: there is no production deploy, so a release means a **tagged package version** that the
 three apps can install.
 
-Repository: `interdisciplinary-xyz/devtools-bar` (private). The `release-manager` agent runs this
+Repository: `interdisciplinary-xyz/devtools-bar` (public). The `release-manager` agent runs this
 process (`claude --agent release-manager`). Michał merges into `release/*` and `main`.
 
 ## Flow
@@ -36,8 +37,8 @@ feat/<slug>  ─PR→  scope/vX.Y.Z  ─PR→  release/vX.Y.Z  ─PR→  main  �
 
 | Branch | Purpose | Gate before it moves on |
 | --- | --- | --- |
-| `feat/<slug>`, `fix/<slug>`, `chore/<slug>`, `test/<slug>`, `docs/<slug>` | One change or one area. **Cut from and PR into the current `scope/vX.Y.Z`.** | `pnpm gate` on the head, `devbar-ship-gate` when the bar's behaviour changes (maintainers also run their local `devbar-parity-auditor`). |
-| `scope/vX.Y.Z` | Integration branch for the version, and the target of every feature branch. | Every feature PR merged, and `pnpm gate` on the merged head. |
+| `feat/<slug>`, `fix/<slug>`, `chore/<slug>`, `test/<slug>`, `docs/<slug>` | One change or one area. **Cut from and PR into the current `scope/vX.Y.Z`.** | `pnpm qa` green on the head (the PR's `local-qa` and `pr-base` statuses), `devbar-ship-gate` when the bar's behaviour changes (maintainers also run their local `devbar-parity-auditor`). |
+| `scope/vX.Y.Z` | Integration branch for the version, and the target of every feature branch. | Every feature PR merged, and `pnpm qa` green on the merged head. |
 | `release/vX.Y.Z` | Stabilisation: the playground checked by hand in a browser, the ship check, last fixes. No new scope. | The release checklist (below) on the release head. |
 | `main` | What consumers may install. Only release merges and hotfixes. | Michał merges by hand, then tags. |
 
@@ -50,7 +51,7 @@ scope → release PR shows exactly what the version adds.
    `release/*` or `main`. Run `git config branch.<name>.gh-merge-base scope/vX.Y.Z` so `gh pr create`
    targets it.
 2. **`scope/*` targets `release/*`, and `release/*` targets `main`.** This is enforced by one rule,
-   `tools/harness/pr-base.mjs`, in two places: the `pr-base` GitHub check and the `.claude/hooks/pr-base.mjs`
+   `tools/harness/pr-base.mjs`, in two places: the `pr-base` commit status that `pnpm qa` posts and the `.claude/hooks/pr-base.mjs`
    hook on `gh pr create` / `gh pr edit --base`.
 3. **Michał merges into `release/*` and `main`, by hand.** No agent pushes to them, merges into them
    or tags. `.claude/hooks/guard-consumer-repos.mjs` refuses `git push` to `main` or `release/*`, and any force-push.
@@ -94,27 +95,74 @@ use: `bar`, `gate`, `logger`, `route-map`, `node`, `styles`, `playground`, `harn
 `CHANGELOG.md` is written by `pnpm release` from the commits (sections in `.versionrc.json`), and
 never by hand.
 
-## The local gate
+## Local QA (no GitHub Actions)
+
+Nothing runs on GitHub Actions: the repository has no workflows, and no step costs Actions
+minutes. QA runs on the maintainer's machine and reports to GitHub as **commit statuses**, which
+are API records on a commit, not jobs. Adapted from youdesc, whose pre-push hook is its "local CI
+replacement" and whose `qa:release` / `qa:check` stamp a QA record with the commit it covers.
+
+| Layer | What runs | When |
+| --- | --- | --- |
+| `.husky/pre-commit` | lint-staged (ESLint, Prettier) on staged files | every commit |
+| `.husky/commit-msg` | commitlint | every commit |
+| `.husky/pre-push` | `pnpm gate`, then `pnpm build:package` (the npm `dist/` and its Node import check) | every push |
+| `pnpm qa` | everything a PR must pass (`tools/qa/steps.mjs`): install, gate, package build, playground build, `check:not-shipped --allow-lazy`, docs build; then posts `local-qa` and `pr-base` on HEAD | on every PR head before asking for review or a merge |
+| `pnpm qa --record` | the same, and writes the result into `docs/sessions/vX.Y.Z-qa.md` | on the release head |
+| `pnpm qa:check --post` | checks that the QA record still covers HEAD and posts `local-qa` and `pr-base` | after committing the record |
 
 ```bash
-pnpm gate        # typecheck (package + playground), package unit tests, pr-base rule tests
-pnpm build       # playground production build
-node tools/check-not-shipped.mjs --dir apps/playground/.next --allow-lazy   # on-demand chunks only (devbar-ship-check skill)
+git push                 # pre-push: gate + package build
+pnpm qa                  # full pipeline on a clean tree; the PR shows local-qa and pr-base
 ```
 
-`.husky/pre-push` runs `pnpm gate`. Quote the SHA with every result: a run from before the last merge
-covers nothing.
+`pnpm qa` refuses a dirty tree (uncommitted files would be built), runs every step even after one
+fails so one run lists every failure, and refuses to post for a commit that isn't pushed. It
+exits 0 PASS, 1 FAIL, 2 refused. `pr-base` applies `tools/harness/pr-base.mjs` to every open PR
+whose head is that commit, and a PR into `main` must also contain `origin/main`.
+
+A status is for **one commit**. A push, or a merge into the PR's base, leaves the new head without
+one: run `pnpm qa` again. Quote the SHA with every result.
+
+**What a status proves, and what it doesn't.** It is posted with the maintainer's own `gh`
+credentials, so it says that someone with write access ran `pnpm qa` on that commit and saw that
+result. It cannot prove the run wasn't edited. The control is the same as youdesc's: only
+maintainers can post statuses, and reviewers can rerun `pnpm qa` on the head.
+
+### The QA record (release PRs)
+
+`pnpm qa --record` writes a fenced, tool-written section into `docs/sessions/vX.Y.Z-qa.md`, with
+one stamp line, `<!-- qa:meta {"commit":"<full sha>","result":"PASS|FAIL","ran":"<ISO>"} -->`, and
+a row per step. A re-run replaces that section and keeps hand-written notes around it (the manual
+playground checks go there). `pnpm qa:check` passes when the stamp is well formed, says PASS,
+names an ancestor of HEAD, and nothing changed since except QA records and `CHANGELOG.md`
+(which `pnpm release` writes on `main`). Otherwise it says "results are for <sha>; code changed
+since" and names the files.
+
+Getting the record onto the release branch keeps hard rule 3: commit it on `fix/qa-vX.Y.Z` cut
+from the release head, PR it into `release/vX.Y.Z`, and Michał merges it. Its diff may change
+only the QA record.
 
 ## Release checklist (on `release/vX.Y.Z`)
 
-1. `pnpm gate` is green on the release head (quote the SHA).
+1. `pnpm qa --record` is PASS on the release head; the record is merged into the release branch
+   through `fix/qa-vX.Y.Z`, and `pnpm qa:check --post` is green on the release → main PR.
 2. Playground run by hand: `pnpm dev`, then go through every row of the home page's feature checklist
-   with each of the four profiles, at 375 and 1440 px.
+   with each of the four profiles, at 375 and 1440 px. Note the result in the QA record, outside the
+   tool-written section.
 3. `devbar-ship-gate` returns **PASS** for the package.
 4. The scope → release PR body lists the version's changes and any contract change (ADR number).
 5. Michał merges `release/vX.Y.Z` → `main`, then runs `pnpm release --release-as X.Y.Z` on `main`
    and pushes the tag (`git push --follow-tags origin main`).
-6. Open the next `scope/vX.Y+1.0` and `release/vX.Y+1.0` from `main`, then pin.
+6. **Publish to npm** from `main`: `pnpm release:publish` (try `--dry-run` first). It uses your own
+   `npm login`, so the repository needs no `NPM_TOKEN`. It refuses unless HEAD is `main`, matches
+   `origin/main`, carries the tag `vX.Y.Z` of the package's version, and `pnpm qa:check` covers it.
+   Packages published from a laptop carry no npm provenance (that needs a CI identity), so
+   `publishConfig.provenance` is `false`.
+7. **Deploy the docs** from `main`: `pnpm docs:deploy`. It builds the site with the
+   `/devtools-bar` base path and pushes it as one fast-forward commit to `gh-pages`, which Pages
+   serves (Settings → Pages → Source: Deploy from a branch, `gh-pages`, `/ (root)`).
+8. Open the next `scope/vX.Y+1.0` and `release/vX.Y+1.0` from `main`, then pin.
 
 ## Picking a version up in a consumer app
 

@@ -23,7 +23,9 @@ feature. `pnpm docs` serves the documentation site (`apps/docs`) on <http://loca
    props or slots.
 4. Changing an entry point, a prop, the gate or the wire format? Write an ADR in `docs/decisions/` first.
 5. Add or update tests next to the code (`*.test.ts`).
-6. Run `pnpm gate`: lint, format check, typecheck, tests. The pre-push hook runs it too.
+6. Run `pnpm gate`: lint, format check, typecheck, tests. The pre-push hook runs it too. This
+   repository has no hosted CI; a maintainer runs `pnpm qa` on your PR's head, and its result shows
+   on the PR as the `local-qa` status.
 
 ## Commits
 

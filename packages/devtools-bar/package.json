@@ -33,7 +33,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "provenance": true,
+    "provenance": false,
     "exports": {
       "./react": {
         "types": "./dist/react/index.d.ts",

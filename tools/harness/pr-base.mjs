@@ -4,8 +4,8 @@
  *   feat/… fix/… chore/…  ─PR→  scope/vX.Y.Z  ─PR→  release/vX.Y.Z  ─PR→  main
  *   hotfix/…  ─PR→  main          fix/… after promotion  ─PR→  release/vX.Y.Z
  *
- * Enforced twice from this one function: by the `pr-base` GitHub check on every PR
- * (tools/harness/check-pr-base.mjs) and by the Claude Code hook .claude/hooks/pr-base.mjs, which
+ * Enforced twice from this one function: by the `pr-base` commit status that `pnpm qa` posts on
+ * every PR head (tools/qa/statuses.mjs) and by the Claude Code hook .claude/hooks/pr-base.mjs, which
  * stops `gh pr create` / `gh pr edit --base` with a wrong base before the PR exists.
  * See docs/process/release-manager.md, "Hard rules" 1, 2, 7 and 8. No I/O here.
  */
