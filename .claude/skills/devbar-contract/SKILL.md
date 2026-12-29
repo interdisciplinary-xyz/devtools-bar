@@ -18,10 +18,15 @@ and `src/next/gate.ts` (the gate). This page summarises them. Change both togeth
 | --- | --- | --- |
 | `@interdisciplinary/devtools-bar/protocol` | plain ESM JS + JSDoc | header names, `/__dev/*` paths, `createDevStorageKeys(prefix)`, opt-out cookie name |
 | `…/react` | `'use client'` | `<DevtoolsBar>`, `DEVTOOLS_BAR_TEST_IDS`, `DEFAULT_BREAKPOINTS`, `isLocalHostname`, types |
-| `…/react/lazy` | `'use client'` | `<DevtoolsBarLazy>`: the bar in its own chunk (`next/dynamic`, `ssr: false`) |
-| `…/next` | server | `shouldRenderDevtoolsBar(opts)`, `explainDevtoolsBarGate(opts)` (with a reason), pure `decideDevtoolsBar(input, opts)` |
+| `…/react/lazy` | `'use client'` | `<DevtoolsBarLazy>`: the bar and its stylesheet in their own chunk (`next/dynamic`, `ssr: false`) |
+| `…/next` | server | `shouldRenderDevtoolsBar(opts)`, `explainDevtoolsBarGate(opts)` (with a reason), pure `decideDevtoolsBar(input, opts)`, `<DevtoolsBarGate {...opts}>` (renders children only when the gate says yes) |
+| `…/next/config` | plain Node JS | `withDevtoolsBar(nextConfig)`: adds the package to `transpilePackages` (ADR 0004) |
 | `…/node` | plain Node | `withDevRequestLog(handler, { port, appDir, localeSegment? })`, `withDevWarmUp(handler, { port, path })` for a custom `server.js`. Both install nothing unless `NODE_ENV === 'development'` when called, and then answer 404 to `/__dev/*` |
-| `…/styles.css` | CSS | scoped under `[data-devtools-bar]`, themable through `--dtb-*` variables |
+| `…/payload` | plain ESM JS + `.d.ts`, no `payload` import | `devtoolsBarPlugin(opts)` (mounts the bar in `/admin` via `admin.components.header`), `payloadDevtoolsLinks(config)`, `payloadDevtoolsGraphql(config)` |
+| `…/payload/admin` | server | `<DevtoolsBarAdmin payload devtools>`: the component the plugin mounts |
+| `…/styles.css` | CSS | scoped under `[data-devtools-bar]`, themable through `--dtb-*` variables; the defaults sit under `:where()` so any host rule wins |
+| `…/tailwind.css` | CSS | Tailwind v4: `--font-mono` and `--color-devtools-{accent,bg,fg,fg-strong,border}` → `--dtb-*` |
+| `…/tailwind` | plain JS | Tailwind v3 plugin: `fontFamily.mono`, `colors.devtools.*` → `--dtb-*` |
 | `…/markers.json` | JSON | string literals that only the bar contains, for `tools/check-not-shipped.mjs` |
 
 ## `<DevtoolsBar>` props
@@ -36,6 +41,7 @@ type DevtoolsBarProps = {
   locale?: string; locales?: string[]; defaultLocale?: string;
   switches?: { id; label; value; options[]; onChange }[];
   slots?: { status?: ReactNode; locale?: ReactNode; end?: ReactNode };
+  graphql?: { endpoints?: (string | RegExp)[] };   // default: any path ending in /graphql
   features?: {
     viewport?; pathname?; user?;
     requestLogger?;                   // the API page; default NODE_ENV==='development'
@@ -54,7 +60,7 @@ type DevtoolsBarProps = {
 
 `decideDevtoolsBar(input, options)` fails closed, in this order:
 1. `isTest && !showInTests` → hidden
-2. cookie `devtools_bar=off`, or any of `legacyOptOutCookies` (respect.click: `dev-bar`) `=off` → hidden
+2. cookie `devtools_bar=off`, or any of `optOutCookies` (deprecated alias `legacyOptOutCookies`) `=off` → hidden
 3. `NODE_ENV === 'development'`:
    - `localClient: 'header'`: shown only when `x-dev-local-client` equals the node half's per-process
      token. `./node` generates it when it loads, puts it in `process.env.DEVTOOLS_BAR_LOCAL_TOKEN`
@@ -62,7 +68,7 @@ type DevtoolsBarProps = {
      this machine. No node half (plain `next dev`) → no token → hidden. LAN-safe behind Portless `--lan`.
    - `localClient: 'host'` (default): shown when `Host` is local (`localhost`, `127.0.0.0/8`, `[::1]`, `*.local`, `*.localhost`).
 4. Production build: `mode: 'dev-only'` (default) → hidden. `mode: 'dev-or-local-host'` → shown only on
-   loopback, or on `extraLocalHostnames` (youdesc: `youdesc.local`). This trusts the client-written `Host`
+   loopback, or on `extraLocalHostnames` (e.g. `myapp.local`). This trusts the client-written `Host`
    header, so it is only safe where something in front routes by Host (Vercel). It does **not** protect a
    `next start` that a LAN can reach directly: anyone there can send `Host: localhost`.
 

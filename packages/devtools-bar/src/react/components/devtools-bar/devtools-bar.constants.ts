@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import type { GraphqlEndpoint } from '../../utils/graphql-operation';
 import type { LauncherCorner } from '../../utils/launcher-corner';
 
 /**
@@ -40,10 +41,10 @@ export type DevtoolsBarLink = {
   href: string;
   /**
    * The page only exists under `next dev` (it 404s in a local production
-   * build), so it is hidden there. From respect.click.
+   * build), so it is hidden there.
    */
   devOnly?: boolean;
-  /** Open in a new tab (empatalk's default). Same tab otherwise. */
+  /** Open in a new tab. Same tab otherwise. */
   newTab?: boolean;
 };
 
@@ -88,7 +89,7 @@ export type DevtoolsBarFeatures = {
 };
 
 /**
- * Which page shell the bar is in: youdesc's `/app` (content beside a
+ * Which page shell the bar is in: an `app` area (content beside a
  * sidebar), the public `site`, or Payload's `/admin`. The bar itself does
  * nothing with it except expose it as `data-shell` on the root, for host
  * CSS and tests.
@@ -96,9 +97,9 @@ export type DevtoolsBarFeatures = {
 export type DevtoolsBarShell = 'site' | 'app' | 'admin';
 
 export type DevtoolsBarProps = {
-  /** `youdesc` | `respect.click` | `empatalk` | …: shown in the info row. */
+  /** The app's name, shown as the panel's title. */
   appId: string;
-  /** Shown beside the app id, e.g. empatalk's active brand. */
+  /** Shown beside the app id, e.g. the active brand or tenant. */
   brandLabel?: string;
   links: readonly DevtoolsBarLink[];
   /** Namespace for localStorage/sessionStorage keys. Default `dev_`. */
@@ -114,7 +115,7 @@ export type DevtoolsBarProps = {
    * module importing them directly could drag server-only code in).
    */
   slots?: {
-    /** e.g. youdesc's assistant status. In the panel's menu, under the readouts. */
+    /** e.g. a background job's status. In the panel's menu, under the readouts. */
     status?: ReactNode;
     /** The host's language switcher. In the panel's menu. */
     locale?: ReactNode;
@@ -122,6 +123,12 @@ export type DevtoolsBarProps = {
     end?: ReactNode;
   };
   features?: DevtoolsBarFeatures;
+  /**
+   * GraphQL endpoints. `endpoints`: paths (`/api/graphql`) or patterns tested
+   * against a request's path. Default: any path ending in `/graphql`, which
+   * covers Payload's `/api/graphql`.
+   */
+  graphql?: { endpoints?: readonly GraphqlEndpoint[] };
   breakpoints?: Readonly<Record<string, number>>;
   shell?: DevtoolsBarShell;
   /** The corner the launcher starts in, until the developer drags it. Default `bottom-right`. */

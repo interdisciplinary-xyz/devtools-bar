@@ -90,8 +90,8 @@ export function createDevStorageKeys(prefix) {
 
 /**
  * Opt-out cookie: `devtools_bar=off` hides the bar on this browser (used by
- * screenshot scripts and e2e). Hosts can add legacy names (respect.click's
- * Playwright setup sets `dev-bar=off`).
+ * screenshot scripts and e2e). Hosts can add more names with the gate's
+ * `optOutCookies`.
  */
 export const DEVTOOLS_BAR_OPT_OUT_COOKIE = 'devtools_bar';
 export const DEVTOOLS_BAR_OPT_OUT_VALUE = 'off';
