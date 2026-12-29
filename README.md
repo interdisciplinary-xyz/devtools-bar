@@ -45,7 +45,8 @@ also plays through every route of the app, records what each one requests, and s
 
 What it is **not**: an analytics or monitoring tool (it sees only your own browser under
 `next dev`), a replacement for the browser's network panel, or anything to ship to users. It is
-published for these three apps only, and its API follows their needs.
+built for these three apps first, so its API follows their needs; other Next.js apps are welcome to
+use it, but expect breaking changes before 1.0.
 
 ---
 
@@ -57,8 +58,8 @@ published for these three apps only, and its API follows their needs.
 | [React](https://react.dev/) 19                                      | [happy-dom](https://github.com/capricorn86/happy-dom)         | [pnpm](https://pnpm.io/) workspaces                                                   |
 | [Payload CMS](https://payloadcms.com/) 3 (admin header slot)        | [Playwright](https://playwright.dev/), against the playground | [Husky](https://typicode.github.io/husky/) + [Commitlint](https://commitlint.js.org/) |
 | [Tailwind CSS](https://tailwindcss.com/) 3 or 4, or plain CSS       |                                                               | [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version)  |
-| [GraphQL](https://graphql.org/) requests (Payload's `/api/graphql`) |                                                               |                                                                                       |
-| `next dev` alone, or a custom `server.js` with the node half        |                                                               |                                                                                       |
+| [GraphQL](https://graphql.org/) requests (Payload's `/api/graphql`) |                                                               | [ESLint](https://eslint.org/) + [Prettier](https://prettier.io/), lint-staged         |
+| `next dev` alone, or a custom `server.js` with the node half        |                                                               | [Commitizen](https://github.com/commitizen/cz-cli)                                    |
 
 The package brings its own scoped CSS and inline icons: it does not depend on the app's Tailwind,
 icon set or component library. The apps today: youdesc (Next 16, Payload 3, Tailwind 4),
@@ -101,8 +102,8 @@ and hashes of its query and variables: never the variables or the full query tex
 
 ## Quick start
 
-The repo is private and `v0.1.0` isn't tagged yet, so an app installs a packed tarball. From the
-app's root, with `devtools-bar` cloned next to it:
+`v0.1.0` isn't tagged yet, so for now an app installs a packed tarball. From the app's root, with
+`devtools-bar` cloned next to it:
 
 ```bash
 pnpm --dir ../devtools-bar/packages/devtools-bar pack --pack-destination "$PWD/vendor"
@@ -244,7 +245,7 @@ The repo holds the package and a playground app that mounts it with every featur
 | `packages/devtools-bar/` | The package.                                                                                                         |
 | `apps/playground/`       | A Next app on <http://localhost:3100> with the node half; its home page lists every feature.                         |
 | `tools/`                 | `check-not-shipped.mjs` (the leak check), `inventory.mjs`, `apps.example.json` (copy to the gitignored `apps.json`). |
-| `docs/`                  | ADRs, plans, the inventory of the old bars, the release flow.                                                        |
+| `docs/`                  | ADRs, plans, the release flow.                                                                                       |
 | `.claude/`               | Agents and skills for building it. Agents start from [`CLAUDE.md`](./CLAUDE.md) and `/devbar-workflow`.              |
 
 ```bash
@@ -252,8 +253,9 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` serves the playground. `pnpm gate` runs the typecheck, the package's tests and the
-branch-flow rules; it is also the pre-push hook. Work lands on `feat/*` branches cut from
+`pnpm dev` serves the playground. `pnpm gate` runs lint, the format check, the typecheck, the
+package's tests and the branch-flow rules; it is also the pre-push hook, and CI runs it on every pull
+request. Commit with `pnpm commit` (commitizen) or any conventional commit message. Work lands on `feat/*` branches cut from
 `scope/vX.Y.Z` and reaches `main` through `release/vX.Y.Z`
 ([release flow](./docs/process/release-manager.md)). The contract changes only with an ADR.
 
