@@ -1,0 +1,47 @@
+export const metadata = { title: 'Introduction' };
+
+# Introduction
+
+`@interdisciplinary/devtools-bar` gives a Next.js + Payload app its developer tools in one floating
+launcher: links, switches, a route map and suggestions for the requests each page makes. It renders
+on a developer’s machine only, never for a real user.
+
+<Figure caption='The launcher in the bottom-right corner, with Next’s own badge bottom-left.'>
+  <Shot src='after-desktop.png' alt='A page with the devtools launcher in the bottom-right corner and Next’s badge bottom-left' />
+</Figure>
+
+## Why it exists
+
+Three apps (youdesc, respect.click and empatalk) had each grown their own bar for the same jobs: jump
+to `/admin` or the design system, flip a feature switch, see the breakpoint, and watch which requests
+a page makes. The three copies drifted apart, each with its own layout hacks to make room for a strip
+along the bottom of the page.
+
+This package does those jobs once, as a 36px launcher in a corner of the viewport, the same size and
+position as Next’s dev indicator. It takes no room, so the app has nothing to pad. It also plays
+through every route of the app, records what each one requests, and says what to fix.
+
+## What it is not
+
+- An analytics or monitoring tool: it sees only your own browser under `next dev`.
+- A replacement for the browser’s network panel.
+- Anything to ship to users. A deployment never renders it ([how](/docs/safety/)).
+
+## Supported stack
+
+| Supports | Version |
+| --- | --- |
+| Next.js, App Router | 15.5 – 16 |
+| React | 19 |
+| Payload CMS (admin header slot) | 3 |
+| Styling in the host app | Tailwind 3 or 4, or plain CSS |
+| GraphQL requests | Payload’s `/api/graphql`, or any `…/graphql` endpoint |
+| Server | `next dev` alone, or a custom `server.js` with the node half |
+
+The package brings its own scoped CSS and inline icons. It does not depend on the app’s Tailwind,
+icon set or component library.
+
+## Status
+
+**v0.1.0, not yet tagged.** It is built for the three apps above first, so its API follows their
+needs. Other Next.js apps are welcome to use it, but expect breaking changes before 1.0.

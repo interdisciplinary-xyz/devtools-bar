@@ -8,6 +8,7 @@
 Developer tools for Next.js + Payload apps in one floating launcher: links, switches, a route map and request fixes.
 
 The package is `@interdisciplinary/devtools-bar`, in [`packages/devtools-bar`](./packages/devtools-bar).
+The documentation site is <https://interdisciplinary-xyz.github.io/devtools-bar/>.
 It replaces the three developer bars that youdesc, respect.click and empatalk each kept their own
 copy of, and renders on a developer's machine only, never to a real user.
 
@@ -243,6 +244,7 @@ The repo holds the package and a playground app that mounts it with every featur
 | Path                     | Holds                                                                                                                |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | `packages/devtools-bar/` | The package.                                                                                                         |
+| `apps/docs/`             | The documentation site: Next static export, deployed to GitHub Pages; `pnpm docs` serves it on :3200.                |
 | `apps/playground/`       | A Next app on <http://localhost:3100> with the node half; its home page lists every feature.                         |
 | `tools/`                 | `check-not-shipped.mjs` (the leak check), `inventory.mjs`, `apps.example.json` (copy to the gitignored `apps.json`). |
 | `docs/`                  | ADRs, plans, the release flow.                                                                                       |

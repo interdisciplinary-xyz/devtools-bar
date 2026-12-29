@@ -32,3 +32,5 @@ jobs:
         run: pnpm build
       - name: The bar ships only in on-demand chunks
         run: pnpm check:not-shipped --allow-lazy
+      - name: Build the docs site
+        run: pnpm --filter @devtools-bar/docs build

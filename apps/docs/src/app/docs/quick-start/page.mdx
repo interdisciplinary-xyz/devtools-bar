@@ -1,0 +1,93 @@
+export const metadata = { title: 'Quick start' };
+
+# Quick start
+
+Four steps: install, let Next compile it, and three small files.
+
+## 1. Install
+
+`v0.1.0` isn’t tagged yet, so for now an app installs a packed tarball. From the app’s root, with
+`devtools-bar` cloned next to it:
+
+```bash
+pnpm --dir ../devtools-bar/packages/devtools-bar pack --pack-destination "$PWD/vendor"
+pnpm add "@interdisciplinary/devtools-bar@file:vendor/interdisciplinary-devtools-bar-0.1.0.tgz"
+```
+
+Commit the tarball. Once `v0.1.0` is tagged, install from the tag instead:
+
+```bash
+pnpm add "github:interdisciplinary-xyz/devtools-bar#v0.1.0&path:/packages/devtools-bar"
+```
+
+## 2. Let Next compile it
+
+The package ships TypeScript source:
+
+```js title="next.config.mjs"
+export default {
+  transpilePackages: ['@interdisciplinary/devtools-bar'],
+};
+```
+
+## 3. The adapter
+
+The only file that knows your app: its links, user and switches.
+
+```tsx title="src/devtools/devtools-adapter.tsx"
+'use client';
+
+import '@interdisciplinary/devtools-bar/styles.css';
+import { DevtoolsBar } from '@interdisciplinary/devtools-bar/react';
+
+export default function DevtoolsAdapter() {
+  return (
+    <DevtoolsBar
+      appId='myapp'
+      storagePrefix='myapp_'
+      links={[
+        { label: 'Admin', href: '/admin' },
+        { label: 'Design system', href: '/design-system', devOnly: true },
+      ]}
+      features={{ serverRequestLog: false }}
+    />
+  );
+}
+```
+
+## 4. Load it lazily, behind the gate
+
+```tsx title="src/devtools/devtools-lazy.tsx"
+'use client';
+
+import dynamic from 'next/dynamic';
+
+// Its own chunk: a page whose gate says no never downloads the bar or its CSS.
+export const DevtoolsLazy = dynamic(() => import('./devtools-adapter'), {
+  ssr: false,
+});
+```
+
+```tsx title="src/devtools/devtools-mount.tsx"
+import 'server-only';
+
+import { shouldRenderDevtoolsBar } from '@interdisciplinary/devtools-bar/next';
+
+import { DevtoolsLazy } from './devtools-lazy';
+
+export async function DevtoolsMount() {
+  return (await shouldRenderDevtoolsBar()) ? <DevtoolsLazy /> : null;
+}
+```
+
+Render `<DevtoolsMount />` in your root layout’s `<body>`. Run `next dev`: the launcher appears in the
+bottom-right corner.
+
+## With a custom server
+
+`features={{ serverRequestLog: false }}` is for an app on plain `next dev`. With a custom `server.js`,
+wrap its handler in the node half (`withDevRequestLog`, `withDevWarmUp` from
+`@interdisciplinary/devtools-bar/node`) and leave the feature on. The API page then also shows the
+server’s own outgoing requests, and the route map lists every `page.tsx`, not only the sitemap. The
+playground’s [`server.js`](https://github.com/interdisciplinary-xyz/devtools-bar/blob/main/apps/playground/server.js)
+is the reference.

@@ -1,0 +1,37 @@
+export const metadata = { title: 'Configuration' };
+
+# Configuration
+
+The props an app usually sets on `<DevtoolsBar>`. The source of truth is
+[`devtools-bar.constants.ts`](https://github.com/interdisciplinary-xyz/devtools-bar/blob/main/packages/devtools-bar/src/react/components/devtools-bar/devtools-bar.constants.ts).
+
+| Prop | Default | For |
+| --- | --- | --- |
+| `appId` | (required) | The panel’s title. |
+| `links` | (required) | `{ label, href, devOnly?, newTab? }[]` |
+| `storagePrefix` | `'dev_'` | Namespaces the browser storage keys: `myapp_dev_toolbar_corner`, `myapp_dev_route_map`. |
+| `user` | hidden | `{ email?, plan?, role? }` for the readout. |
+| `switches` | none | `{ id, label, value, options, onChange }[]`, on the Switches page. |
+| `slots` | none | `{ status?, locale?, end? }`: your own React nodes in the menu. |
+| `features` | see the constants | `requestLogger`, `routeMap`, `serverRequestLog`, `viewport`, `pathname`, `user`, `launcherOffset`. |
+| `defaultCorner` | `'bottom-right'` | Where the launcher starts. |
+| `zIndex` | `9998` | Launcher and panel. |
+| `locale`, `locales`, `defaultLocale` | none | So the route map treats `/pl/pricing` as `/pricing`. |
+
+## Theming
+
+Override the `--dtb-*` custom properties on `[data-devtools-bar]` from your own CSS:
+
+```css title="globals.css"
+[data-devtools-bar] {
+  --dtb-offset: 24px;
+}
+```
+
+Class names starting with `dtb-` are internal; don’t target them.
+
+## Testing against it
+
+Set a `devtools_bar=off` cookie to hide the bar, which is how Playwright suites opt out. The
+launcher, the panel and each page have stable `data-testid`s, exported from
+`@interdisciplinary/devtools-bar/react`.
