@@ -2,9 +2,18 @@
 // 'use client'), then the files that are already JavaScript, their
 // hand-written declarations and the stylesheets are copied as they are.
 import { execFileSync } from 'node:child_process';
-import { cpSync, readdirSync, rmSync, statSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,4 +38,63 @@ for (const file of walk(src)) {
     cpSync(file, join(dist, relative(src, file)));
   }
 }
-console.log('dist/ built');
+// Node's ESM loader (vitest, scripts, any non-bundler consumer) needs full
+// relative specifiers: tsc keeps them as written (`./gate`, `./components/x`).
+// Rewrite them to the file that exists: `./gate.js` or `./components/x/index.js`.
+const SPECIFIER =
+  /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]*|next\/[a-z-]+)\2/g;
+const resolveSpecifier = (file, spec) => {
+  // next has no exports map, so Node needs the file: next/navigation.js.
+  if (/^next\/[a-z-]+$/.test(spec)) {
+    return `${spec}.js`;
+  }
+  if (/\.(js|css|json)$/.test(spec)) {
+    return spec;
+  }
+  const base = join(dirname(file), spec);
+  if (existsSync(`${base}.js`)) {
+    return `${spec}.js`;
+  }
+  if (existsSync(join(base, 'index.js'))) {
+    return `${spec}/index.js`;
+  }
+  throw new Error(`${relative(root, file)}: cannot resolve ${spec}`);
+};
+for (const file of walk(dist)) {
+  if (!/\.(js|d\.ts)$/.test(file)) {
+    continue;
+  }
+  const text = readFileSync(file, 'utf8');
+  // Line by line, skipping comments: doc examples quote app-side imports.
+  const next = text
+    .split('\n')
+    .map((line) =>
+      /^\s*(\*|\/\/|\/\*)/.test(line)
+        ? line
+        : line.replace(
+            SPECIFIER,
+            (_, lead, quote, spec) =>
+              `${lead}${quote}${resolveSpecifier(file, spec)}${quote}`
+          )
+    )
+    .join('\n');
+  if (next !== text) {
+    writeFileSync(file, next);
+  }
+}
+
+// Every JavaScript entry point must load in plain Node, not only in a bundler.
+const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const entries = Object.entries(pkg.publishConfig.exports).filter(
+  ([, target]) => typeof target === 'object'
+);
+for (const [name, target] of entries) {
+  try {
+    await import(pathToFileURL(join(root, target.default)).href);
+  } catch (error) {
+    throw new Error(`${name} does not load in Node: ${error.message}`, {
+      cause: error,
+    });
+  }
+}
+console.log(`dist/ built; ${entries.length} entry points load in Node`);
