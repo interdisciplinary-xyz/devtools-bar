@@ -91,16 +91,17 @@ Legacy keys to migrate: youdesc `yt-manager:dev-bar-folded` (`'folded'|'open'`),
 
 ## Test ids (stable)
 
-`devtools-bar` (root), `devtools-bar-toggle` (the launcher), `devtools-bar-panel`, `devtools-bar-link-<slug>` and
-`devtools-bar-switch-<id>` (inside the panel's pages: open it first). The old ids `dev-bar` and
+`devtools-bar` (root), `devtools-bar-toggle` (the launcher), `devtools-bar-panel`, `devtools-bar-link-<slug>` (in the menu) and
+`devtools-bar-switch-<id>` (on the Switches page): open the panel first. The old ids `dev-bar` and
 `dev-bar-toggle` are used only by respect.click's unit specs (`dev-bar.spec.tsx`), not by e2e. Migrate the specs and drop the old ids, with no aliasing.
 
 ## a11y (all required)
 
 - The launcher is a `<button aria-expanded aria-controls>` named "Developer tools" (plus ", N failed requests");
   its badge is `aria-hidden`. Alt + arrow keys move it a corner over; a drag under 4px is still a click.
-- The panel is a non-modal `role="dialog"`. Focus goes to the first menu row on open, to "Back to menu" on a
-  drill-in page, and back to the row on return. Esc goes back a page, then closes onto the launcher. A press
+- The panel is a non-modal `role="dialog"`. Its menu lists the links directly; Switches and API requests are
+  drill-in pages. Focus goes to the first link on open (else the first row), to "Back to menu" on a drill-in
+  page, and back to the row on return. Esc goes back a page, then closes onto the launcher. A press
   outside closes it without moving focus.
 - `focus-visible` outline. Link labels aren't translated. Respects `prefers-reduced-motion`.
 - Below 480px the panel is a sheet along the bottom (above Next's badge under `next dev`).

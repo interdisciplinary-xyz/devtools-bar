@@ -13,6 +13,8 @@ export type PanelMenuRow = {
 export type PanelMenuProps = {
   title: string;
   readouts: ReactNode;
+  /** The app's links, right under the readouts. */
+  links: ReactNode;
   slots: ReactNode;
   rows: readonly PanelMenuRow[];
   /** The page the developer just came back from: its row takes focus. */

@@ -97,21 +97,32 @@ describe('<DevtoolsBar> (DOM)', () => {
     expect(launcher().getAttribute('aria-controls')).toBe(panel()?.id);
     expect(panel()?.getAttribute('role')).toBe('dialog');
     expect(panel()?.textContent).toContain('app · pl');
-    // Focus lands on the first row.
-    expect(document.activeElement?.textContent).toContain('Links');
+    // The links are in the menu itself, and the first one takes focus.
+    expect(byTestId(DEVTOOLS_BAR_TEST_IDS.LINK('a'))).not.toBeNull();
+    expect(document.activeElement).toBe(byTestId(DEVTOOLS_BAR_TEST_IDS.LINK('a')));
   });
 
   it('drills into a page and back with Esc, then closes with Esc onto the launcher', async () => {
-    await render(<DevtoolsBar appId='app' links={LINKS} />);
+    const SWITCH = {
+      id: 'stage',
+      label: 'Stage',
+      value: 'a',
+      options: [{ value: 'a', label: 'A' }],
+      onChange: () => {},
+    };
+    await render(<DevtoolsBar appId='app' links={LINKS} switches={[SWITCH]} />);
     await act(async () => launcher().click());
-    await act(async () => (document.activeElement as HTMLButtonElement).click());
-    expect(panel()?.dataset.page).toBe('links');
-    expect(byTestId(DEVTOOLS_BAR_TEST_IDS.LINK('a'))).not.toBeNull();
+    const row = [...panel()!.querySelectorAll('button')].find((b) =>
+      b.textContent?.startsWith('Switches')
+    )!;
+    await act(async () => row.click());
+    expect(panel()?.dataset.page).toBe('switches');
+    expect(byTestId(DEVTOOLS_BAR_TEST_IDS.SWITCH('stage'))).not.toBeNull();
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Back to menu');
 
     await press('Escape');
     expect(panel()?.dataset.page).toBe('menu');
-    expect(document.activeElement?.textContent).toContain('Links');
+    expect(document.activeElement?.textContent).toContain('Switches');
 
     await press('Escape');
     expect(panel()).toBeNull();
@@ -170,6 +181,7 @@ describe('<DevtoolsBar> (DOM)', () => {
       expect(q('.dtb-launcher__badge')?.textContent).toBe('1');
 
       await act(async () => launcher().click());
+      // No links: the first row (API requests) has focus.
       await act(async () => (document.activeElement as HTMLButtonElement).click());
       expect(panel()?.dataset.page).toBe('api');
       await press('Escape');

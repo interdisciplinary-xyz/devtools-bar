@@ -45,7 +45,6 @@ const safeStorage = (): Storage | undefined => {
 };
 
 const PAGE_TITLES: Record<Exclude<PanelPage, 'menu'>, string> = {
-  links: 'Links',
   switches: 'Switches',
   api: 'API requests',
 };
@@ -53,7 +52,8 @@ const PAGE_TITLES: Record<Exclude<PanelPage, 'menu'>, string> = {
 /**
  * The unified developer tools: a floating launcher in a corner of the
  * viewport (after Next's dev indicator) that opens a panel — a menu of
- * readouts and host slots, drilling into Links, Switches and API requests.
+ * readouts, the app's links and host slots, drilling into Switches and
+ * API requests.
  * It takes no layout: nothing on the page moves. ADR 0002.
  *
  * - The SERVER decides whether it may render at all (`shouldRenderDevtoolsBar`
@@ -173,9 +173,6 @@ export const DevtoolsBar = ({
   const hasSlots = Boolean(slots.locale || slots.status || slots.end);
 
   const rows: PanelMenuRow[] = [
-    ...(shownLinks.length > 0
-      ? [{ page: 'links' as const, label: 'Links', detail: shownLinks.length }]
-      : []),
     ...(switches.length > 0
       ? [{ page: 'switches' as const, label: 'Switches', detail: switches.length }]
       : []),
@@ -278,6 +275,11 @@ export const DevtoolsBar = ({
             <PanelMenu
               title={title}
               readouts={readouts}
+              links={
+                shownLinks.length > 0 ? (
+                  <PanelLinks links={shownLinks} autofocusFirst={returnedFrom === null} />
+                ) : null
+              }
               slots={
                 hasSlots ? (
                   <>
@@ -299,7 +301,6 @@ export const DevtoolsBar = ({
                 onBack={() => goTo('menu')}
                 onClose={closeAndFocus}
               />
-              {page === 'links' ? <PanelLinks links={shownLinks} /> : null}
               {page === 'switches' ? <PanelSwitches switches={switches} /> : null}
               {page === 'api' ? (
                 <RequestLogger routeMap={routeMapOn} serverLog={serverLogOn} />

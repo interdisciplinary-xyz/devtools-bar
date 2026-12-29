@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 
-/** The panel's pages: the menu, and the three it drills into. */
-export type PanelPage = 'menu' | 'links' | 'switches' | 'api';
+/** The panel's pages: the menu, and the two it drills into. */
+export type PanelPage = 'menu' | 'switches' | 'api';
 
 export type DevtoolsPanelProps = {
   id: string;

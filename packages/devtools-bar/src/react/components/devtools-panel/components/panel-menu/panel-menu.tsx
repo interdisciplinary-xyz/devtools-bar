@@ -3,24 +3,27 @@ import { PanelHeader } from '../panel-header';
 import type { PanelMenuProps } from './panel-menu.constants';
 
 /**
- * The panel's first page: who and where (readouts), the host's slots, and a
- * row per drill-in page. The first row takes focus on open; coming back
- * from a page, that page's row does.
+ * The panel's first page: who and where (readouts), the app's links, the
+ * host's slots, and a row per drill-in page. On open the first link takes
+ * focus (else the first row); coming back from a page, that page's row does.
  */
 export const PanelMenu = ({
   title,
   readouts,
+  links,
   slots,
   rows,
   returnedFrom,
   onOpen,
   onClose,
 }: PanelMenuProps) => {
-  const focusRow = returnedFrom ?? rows[0]?.page;
+  // On open, the first link has `data-autofocus` itself when there are links.
+  const focusRow = returnedFrom ?? (links ? null : rows[0]?.page);
   return (
     <>
       <PanelHeader title={title} onClose={onClose} />
       <div className='dtb-readouts'>{readouts}</div>
+      {links}
       {/* The host's nodes: never reset or restyled by the package (styles.css). */}
       {slots ? <div className='dtb-slots'>{slots}</div> : null}
       {rows.length > 0 ? (
