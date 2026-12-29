@@ -55,8 +55,8 @@ describe('protocol.d.ts', () => {
     expectTypeOf(protocol.createDevStorageKeys).toEqualTypeOf<
       (prefix: string) => protocol.DevStorageKeys
     >();
-    expect(protocol.createDevStorageKeys('x_').local.TOOLBAR_COLLAPSED).toBe(
-      'x_dev_toolbar_collapsed'
+    expect(protocol.createDevStorageKeys('x_').local.LAUNCHER_CORNER).toBe(
+      'x_dev_toolbar_corner'
     );
   });
 });

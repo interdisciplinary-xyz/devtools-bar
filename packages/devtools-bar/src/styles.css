@@ -10,9 +10,8 @@
  * bar's font and colour, but no reset or focus rule here touches it. Hosts
  * style it with their own CSS, Tailwind layers included.
  *
- * Heights: --dtb-row-height (44px) and --dtb-logger-height (36px) are read
- * with those fallbacks, by the bar AND by its spacer, which is a sibling of
- * the bar. To change them, set them on :root (or any ancestor of both).
+ * Shape (ADR 0002): a floating launcher in a corner of the viewport and a
+ * panel that opens from it. It takes no layout; nothing on the page moves.
  */
 
 [data-devtools-bar] {
@@ -31,24 +30,19 @@
   --dtb-error: #f87171;
   --dtb-info: #7dd3fc;
   --dtb-focus: #fff;
-  /* Heights are not set here: see the note at the top (read with fallbacks,
-     44px is the whole bar height as the hit target, WCAG 2.5.5). */
   --dtb-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --dtb-font-size: 11px;
-  --dtb-inset-start: 0px;
-  /* Next's dev badge: 36px at 20px from the start edge, plus a gap. */
-  --dtb-reserve: 0px;
+  --dtb-launcher-size: 36px;
+  /* Distance from the corner; the bar sets it from `features.launcherOffset`. */
+  --dtb-offset: 16px;
+  /* Next's dev badge: 36px tall at 20px from the bottom-left, plus a gap. */
+  --dtb-next-indicator: 0px;
   --dtb-z: 9998;
 
   position: fixed;
-  inset-inline: 0;
-  bottom: 0;
   z-index: var(--dtb-z);
-  box-sizing: border-box;
-  background: var(--dtb-bg);
-  /* A shadow, not a border: the bar is exactly 44px (or 44 + 36px), the
-     same as the spacer and the data-rows contract, so hosts never lose 1px. */
-  box-shadow: inset 0 1px 0 var(--dtb-border);
+  width: var(--dtb-launcher-size);
+  height: var(--dtb-launcher-size);
   color: var(--dtb-fg);
   font-family: var(--dtb-font);
   font-size: var(--dtb-font-size);
@@ -57,15 +51,22 @@
   -webkit-font-smoothing: antialiased;
 }
 
+[data-devtools-bar][data-corner^='top'] { top: var(--dtb-offset); }
+[data-devtools-bar][data-corner^='bottom'] { bottom: var(--dtb-offset); }
+[data-devtools-bar][data-corner$='left'] { left: var(--dtb-offset); }
+[data-devtools-bar][data-corner$='right'] { right: var(--dtb-offset); }
+
+/* Bottom-left under `next dev`: above Next's "N" badge, not on it. */
 [data-devtools-bar][data-reserve-next-indicator] {
-  --dtb-reserve: 64px;
+  --dtb-next-indicator: 48px;
+}
+[data-devtools-bar][data-corner='bottom-left'] {
+  bottom: calc(var(--dtb-offset) + var(--dtb-next-indicator));
 }
 
-/* Folded: as wide as its toggle, so the page shows beside it — a tab, not an empty bar. */
-[data-devtools-bar][data-open='false'] {
-  inset-inline-end: auto;
-  border-inline-end: 1px solid var(--dtb-border);
-  border-start-end-radius: 6px;
+[data-devtools-bar][data-dragging] {
+  cursor: grabbing;
+  user-select: none;
 }
 
 /* The bar's own elements only; `:not(:where(.dtb-slots *))` keeps the
@@ -96,157 +97,227 @@
   cursor: default;
 }
 
-/* ---------- rows ---------- */
+/* ---------- launcher ---------- */
 
-.dtb-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.dtb-launcher {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--dtb-bg);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.16),
+    0 8px 24px rgb(0 0 0 / 0.35);
+  color: var(--dtb-fg-strong);
+  touch-action: none;
+  transition: transform 0.15s;
+}
+.dtb-launcher:hover {
+  transform: scale(1.06);
+}
+[data-devtools-bar] .dtb-launcher:focus-visible {
+  outline-offset: 2px;
+}
+[data-devtools-bar][data-open='true'] .dtb-launcher {
+  box-shadow:
+    0 0 0 2px var(--dtb-accent),
+    0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+.dtb-launcher__badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 5px;
+  border-radius: 9px;
+  background: #dc2626;
+  box-shadow: 0 0 0 2px var(--dtb-bg);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
   white-space: nowrap;
-  padding-inline: 12px;
+}
+.dtb-launcher__badge--ok {
+  background: #059669;
 }
 
-.dtb-row--main {
-  height: var(--dtb-row-height, 44px);
-  padding-inline-start: max(12px, var(--dtb-inset-start), var(--dtb-reserve));
-  padding-inline-end: 0;
-  gap: 12px;
+/* ---------- panel ---------- */
+
+.dtb-panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-width: calc(100vw - 2 * var(--dtb-offset));
+  max-height: calc(100vh - var(--dtb-launcher-size) - 3 * var(--dtb-offset));
+  overflow: auto;
+  border: 1px solid var(--dtb-border);
+  border-radius: 12px;
+  background: var(--dtb-bg-panel);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.4);
+  backdrop-filter: blur(8px);
+  color: var(--dtb-fg);
+}
+[data-corner^='bottom'] > .dtb-panel { bottom: calc(100% + 8px); }
+[data-corner^='top'] > .dtb-panel { top: calc(100% + 8px); }
+[data-corner$='left'] > .dtb-panel { left: 0; }
+[data-corner$='right'] > .dtb-panel { right: 0; }
+
+/* The API page is a table: wider, with a fixed height its list scrolls in. */
+.dtb-panel[data-page='api'] {
+  width: 600px;
+  height: 440px;
+  overflow: hidden;
 }
 
-.dtb-row--logger {
-  height: var(--dtb-logger-height, 36px);
-  padding-inline-start: max(12px, var(--dtb-reserve));
-  box-shadow: inset 0 1px 0 var(--dtb-border);
-}
-
-.dtb-info {
+.dtb-panel__header {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px 6px 6px 12px;
+  border-bottom: 1px solid var(--dtb-border);
+}
+.dtb-panel__header > .dtb-icon-button:first-child {
+  margin-inline-start: -6px;
+}
+.dtb-panel__title {
   min-width: 0;
   flex: 1;
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: hidden;
+  color: var(--dtb-fg-strong);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.dtb-info::-webkit-scrollbar {
+
+.dtb-readouts {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+}
+.dtb-readouts:empty {
   display: none;
 }
-.dtb-row--logger .dtb-info {
-  gap: 12px;
-}
-
-/* The info readout gives up its space first, so the links keep theirs: it
-   grows into what is left over, and keeps a readable 180px only on wide
-   rows (0 at ≤800px, 180px from 980px). Past its minimum it scrolls. */
-.dtb-row--main > .dtb-info {
-  flex: 1 1 0;
-  min-width: clamp(0px, 100vw - 800px, 180px);
-}
-
-.dtb-actions {
+.dtb-readout {
   display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 100%;
+  gap: 8px;
   min-width: 0;
-  flex: 0 1 auto;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.dtb-actions::-webkit-scrollbar {
-  display: none;
+.dtb-readout__label {
+  width: 64px;
+  flex-shrink: 0;
+  color: var(--dtb-fg-dim);
+}
+.dtb-readout__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Slots never get an overflow other than visible: a scroller would clip a
-   slot's drop-up menu. When they don't fit they move to the tray below. */
+/* Never a scroller (it would clip a slot's own drop-up menu). */
 .dtb-slots {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  height: 100%;
-}
-.dtb-slots:empty {
-  display: none;
+  padding: 8px 12px;
+  border-top: 1px solid var(--dtb-border);
 }
 
-/* Never shrinks: the fold button is always fully on screen. */
-.dtb-end {
-  position: relative;
+.dtb-menu {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border-top: 1px solid var(--dtb-border);
+}
+.dtb-panel__header + .dtb-menu {
+  border-top: 0;
+}
+.dtb-menu__row {
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 100%;
-  flex-shrink: 0;
-  border-inline-start: 1px solid var(--dtb-border);
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  color: var(--dtb-fg-strong);
+  font-size: 12px;
 }
-
-/* The tray: the slots in a popover above the bar's end edge. Laid out even
-   while closed (visibility, not display), so its width can be measured. */
-.dtb-end[data-slots='tray'] > .dtb-slots {
-  position: absolute;
-  bottom: 100%;
-  inset-inline-end: 0;
-  z-index: 1;
-  width: max-content;
-  max-width: calc(100vw - 16px);
-  height: auto;
-  min-height: var(--dtb-row-height, 44px);
-  flex-wrap: wrap;
-  /* A slot wider than the screen wraps instead of running off it. */
-  white-space: normal;
-  padding-inline: 4px;
-  border: 1px solid var(--dtb-border);
-  border-bottom: 0;
-  border-start-start-radius: 6px;
-  border-start-end-radius: 6px;
-  background: var(--dtb-bg-panel);
-  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.3);
+.dtb-menu__row:hover {
+  background: var(--dtb-hover);
 }
-.dtb-end[data-slots='tray'] > .dtb-slots[data-open='false'] {
-  visibility: hidden;
-}
-
-/* ---------- toggle, links, buttons ---------- */
-
-.dtb-toggle {
+.dtb-menu__detail {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 100%;
-  margin-inline-start: -12px;
-  padding-inline: 12px;
-  color: var(--dtb-fg-strong);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  flex-shrink: 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dtb-fg-dim);
+  font-size: 11px;
+  white-space: nowrap;
 }
-.dtb-toggle:hover,
-.dtb-link:hover,
-.dtb-icon-button:hover {
-  background: var(--dtb-hover);
+.dtb-menu__detail.dtb-tone-error {
+  color: var(--dtb-error);
 }
 
-.dtb-link {
+.dtb-switches {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+/* ---------- API page ---------- */
+
+.dtb-api {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.dtb-api__tabs {
+  display: flex;
   gap: 4px;
-  height: 100%;
-  padding-inline: 10px;
-  flex-shrink: 0;
-  color: var(--dtb-fg);
-  font-size: 12px;
-  transition: color 0.15s;
+  padding: 8px 12px 0;
 }
-.dtb-link:hover {
-  color: var(--dtb-fg-strong);
+.dtb-api__tabs:empty {
+  display: none;
 }
+.dtb-api__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--dtb-border);
+}
+.dtb-api__list {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+/* ---------- buttons ---------- */
 
 .dtb-icon-button {
   display: grid;
   place-items: center;
-  height: 100%;
-  min-width: 36px;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+.dtb-icon-button:hover {
+  background: var(--dtb-hover);
 }
 
 .dtb-button {
@@ -381,19 +452,7 @@
   background: var(--dtb-ok);
 }
 
-/* ---------- list panel (above both rows) ---------- */
-
-.dtb-panel {
-  position: fixed;
-  inset-inline: 0;
-  bottom: calc(var(--dtb-row-height, 44px) + var(--dtb-logger-height, 36px));
-  max-height: 55vh;
-  overflow: auto;
-  border-top: 1px solid var(--dtb-border);
-  background: var(--dtb-bg-panel);
-  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.3);
-  backdrop-filter: blur(8px);
-}
+/* ---------- tables ---------- */
 
 .dtb-empty {
   margin: 0;
@@ -457,7 +516,7 @@
 
 /* ---------- route map ---------- */
 
-.dtb-panel ul {
+.dtb-api__list ul {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -500,55 +559,35 @@
   padding-top: 4px;
 }
 
-/* ---------- spacer: keeps the page's last row out from under the bar ---------- */
-
-.dtb-spacer {
-  height: var(--dtb-row-height, 44px);
-}
-.dtb-spacer[data-rows='2'] {
-  height: calc(var(--dtb-row-height, 44px) + var(--dtb-logger-height, 36px));
-}
 
 @media (prefers-reduced-motion: reduce) {
-  [data-devtools-bar] *:not(:where(.dtb-slots *)),
-  .dtb-spacer {
+  [data-devtools-bar] *:not(:where(.dtb-slots *)) {
     transition: none !important;
   }
 }
 
 @media print {
-  [data-devtools-bar],
-  .dtb-spacer {
+  [data-devtools-bar] {
     display: none !important;
   }
 }
 
-/* ---------- narrow rows (after the base rules, so it wins) ---------- */
+/* ---------- phones (after the base rules, so it wins) ---------- */
 
-/* The info readout has little room left here: keep app id and viewport. */
-@media (max-width: 639px) {
-  .dtb-info-low {
-    display: none;
-  }
-}
-
-/* Phones: the logger row drops its separator, and its label and list
-   toggle keep only their icons on screen (the text stays in the
-   accessibility tree), so the row fits 320px. */
+/* The panel becomes a sheet along the bottom of the screen, whatever the
+   corner, and covers the launcher (its header has the close button). Under
+   `next dev` it starts above Next's "N" badge, which would sit on top of it. */
 @media (max-width: 479px) {
-  .dtb-row--logger {
-    gap: 8px;
+  [data-devtools-bar] > .dtb-panel,
+  [data-devtools-bar] > .dtb-panel[data-page='api'] {
+    position: fixed;
+    inset: auto 8px calc(8px + var(--dtb-next-indicator) * 7 / 6);
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: 70vh;
   }
-  .dtb-row--logger .dtb-sep {
-    display: none;
-  }
-  .dtb-label__text,
-  .dtb-button__text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .dtb-panel[data-page='api'] .dtb-api {
+    max-height: calc(70vh - 46px);
   }
 }

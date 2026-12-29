@@ -135,10 +135,6 @@ export const readRequestLoggerPrefs = (): RequestLoggerPrefs => {
         parsed.view === 'routes' || parsed.view === 'live'
           ? parsed.view
           : DEFAULT_REQUEST_LOGGER_PREFS.view,
-      listOpen:
-        typeof parsed.listOpen === 'boolean'
-          ? parsed.listOpen
-          : DEFAULT_REQUEST_LOGGER_PREFS.listOpen,
     };
   } catch {
     return DEFAULT_REQUEST_LOGGER_PREFS;

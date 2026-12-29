@@ -18,7 +18,7 @@ export declare const DEVTOOLS_BAR_OPT_OUT_VALUE: 'off';
 
 export type DevStorageKeys = {
   local: {
-    TOOLBAR_COLLAPSED: string;
+    LAUNCHER_CORNER: string;
     TOOLBAR_LOGGER: string;
     ROUTE_MAP: string;
   };

@@ -9,8 +9,9 @@ import {
 import { formatBytes, formatDuration } from '../../request-logger.utils';
 import type { LiveRequestControlsProps } from './live-request-controls.constants';
 
-/** Toolbar-row controls for the live log: filters, totals, copy, clear. */
+/** Controls for the live log: filters, totals, copy, clear. */
 export const LiveRequestControls = ({
+  sourceFilter,
   scope,
   onScopeChange,
   source,
@@ -45,18 +46,22 @@ export const LiveRequestControls = ({
           {option.label}
         </button>
       ))}
-      <span className='dtb-sep'>|</span>
-      {REQUEST_LOG_SOURCE_FILTERS.map((option) => (
-        <button
-          key={option.value}
-          type='button'
-          onClick={() => onSourceChange(option.value)}
-          aria-pressed={source === option.value}
-          className='dtb-filter'
-        >
-          {option.label}
-        </button>
-      ))}
+      {sourceFilter ? (
+        <>
+          <span className='dtb-sep'>|</span>
+          {REQUEST_LOG_SOURCE_FILTERS.map((option) => (
+            <button
+              key={option.value}
+              type='button'
+              onClick={() => onSourceChange(option.value)}
+              aria-pressed={source === option.value}
+              className='dtb-filter'
+            >
+              {option.label}
+            </button>
+          ))}
+        </>
+      ) : null}
       <span className='dtb-sep'>|</span>
       <span className='dtb-strong'>{summary.count} req</span>
       <span className={summary.duplicates ? 'dtb-tone-warn' : ''}>

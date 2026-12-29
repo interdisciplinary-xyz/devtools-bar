@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { installRequestLog } from '../../utils/request-log';
 import { DevtoolsBar } from './devtools-bar';
 import { DEVTOOLS_BAR_TEST_IDS } from './devtools-bar.constants';
 
@@ -19,8 +20,18 @@ const render = async (ui: React.ReactNode) => {
   });
 };
 
-const q = <T extends Element>(selector: string) =>
-  container.querySelector<T>(selector);
+const q = <T extends Element>(selector: string) => container.querySelector<T>(selector);
+const byTestId = <T extends Element>(id: string) => q<T>(`[data-testid='${id}']`);
+const launcher = () => byTestId<HTMLButtonElement>(DEVTOOLS_BAR_TEST_IDS.TOGGLE)!;
+const panel = () => byTestId<HTMLElement>(DEVTOOLS_BAR_TEST_IDS.PANEL);
+const press = (key: string, init: KeyboardEventInit = {}) =>
+  act(async () => {
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, ...init })
+    );
+  });
+
+const LINKS = [{ href: '/a', label: 'A' }];
 
 describe('<DevtoolsBar> (DOM)', () => {
   beforeEach(() => {
@@ -34,17 +45,30 @@ describe('<DevtoolsBar> (DOM)', () => {
     container.remove();
   });
 
-  it('asks the dev server for nothing while the route map is off', async () => {
+  it('asks the dev server for nothing while the logger is off', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     await render(<DevtoolsBar appId='app' links={[]} />);
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
 
+  it('never polls the server log with serverRequestLog off', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    await render(
+      <DevtoolsBar
+        appId='app'
+        links={[]}
+        features={{ requestLogger: true, routeMap: false, serverRequestLog: false }}
+      />
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
   it('renders on a local hostname', async () => {
     expect(window.location.hostname).toBe('localhost');
-    await render(<DevtoolsBar appId='app' links={[{ href: '/a', label: 'A' }]} />);
-    expect(q(`[data-testid='${DEVTOOLS_BAR_TEST_IDS.ROOT}']`)).not.toBeNull();
+    await render(<DevtoolsBar appId='app' links={LINKS} />);
+    expect(byTestId(DEVTOOLS_BAR_TEST_IDS.ROOT)).not.toBeNull();
   });
 
   it('renders on a host the app trusts through extraLocalHostnames only', async () => {
@@ -52,107 +76,108 @@ describe('<DevtoolsBar> (DOM)', () => {
     happyDOM.setURL('http://myapp.test/');
     try {
       await render(<DevtoolsBar appId='app' links={[]} />);
-      expect(q(`[data-testid='${DEVTOOLS_BAR_TEST_IDS.ROOT}']`)).toBeNull();
+      expect(byTestId(DEVTOOLS_BAR_TEST_IDS.ROOT)).toBeNull();
       await act(async () => root.unmount());
       root = createRoot(container);
       await render(<DevtoolsBar appId='app' links={[]} extraLocalHostnames={['myapp.test']} />);
-      expect(q(`[data-testid='${DEVTOOLS_BAR_TEST_IDS.ROOT}']`)).not.toBeNull();
+      expect(byTestId(DEVTOOLS_BAR_TEST_IDS.ROOT)).not.toBeNull();
     } finally {
       happyDOM.setURL('http://localhost/');
     }
   });
 
-  it('folding with the end "Fold developer tools" button moves focus to the toggle', async () => {
-    await render(<DevtoolsBar appId='app' links={[{ href: '/a', label: 'A' }]} />);
-    const fold = q<HTMLButtonElement>("[aria-label='Fold developer tools']");
-    expect(fold).not.toBeNull();
-    fold!.focus();
-    await act(async () => fold!.click());
+  it('starts closed in the default corner, and opens the menu on click', async () => {
+    await render(<DevtoolsBar appId='app' locale='pl' links={LINKS} />);
+    expect(byTestId(DEVTOOLS_BAR_TEST_IDS.ROOT)?.getAttribute('data-corner')).toBe('bottom-right');
+    expect(launcher().getAttribute('aria-expanded')).toBe('false');
+    expect(panel()).toBeNull();
 
-    const toggle = q<HTMLButtonElement>(`[data-testid='${DEVTOOLS_BAR_TEST_IDS.TOGGLE}']`);
-    expect(q("[aria-label='Fold developer tools']")).toBeNull();
-    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(toggle);
+    await act(async () => launcher().click());
+    expect(launcher().getAttribute('aria-expanded')).toBe('true');
+    expect(launcher().getAttribute('aria-controls')).toBe(panel()?.id);
+    expect(panel()?.getAttribute('role')).toBe('dialog');
+    expect(panel()?.textContent).toContain('app · pl');
+    // Focus lands on the first row.
+    expect(document.activeElement?.textContent).toContain('Links');
   });
 
-  it('keeps the slots in the end group, outside any scroller, without a layout engine', async () => {
+  it('drills into a page and back with Esc, then closes with Esc onto the launcher', async () => {
+    await render(<DevtoolsBar appId='app' links={LINKS} />);
+    await act(async () => launcher().click());
+    await act(async () => (document.activeElement as HTMLButtonElement).click());
+    expect(panel()?.dataset.page).toBe('links');
+    expect(byTestId(DEVTOOLS_BAR_TEST_IDS.LINK('a'))).not.toBeNull();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Back to menu');
+
+    await press('Escape');
+    expect(panel()?.dataset.page).toBe('menu');
+    expect(document.activeElement?.textContent).toContain('Links');
+
+    await press('Escape');
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(launcher());
+  });
+
+  it('closes on a press outside, without taking focus', async () => {
+    await render(<DevtoolsBar appId='app' links={LINKS} />);
+    await act(async () => launcher().click());
+    await act(async () => {
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    });
+    expect(panel()).toBeNull();
+  });
+
+  it("shows the host's slots in the menu", async () => {
     await render(
-      <DevtoolsBar
-        appId='app'
-        links={[]}
-        slots={{ locale: <button type='button'>EN</button> }}
-      />
+      <DevtoolsBar appId='app' links={[]} slots={{ locale: <button type='button'>EN</button> }} />
     );
-    const end = q('.dtb-end');
-    expect(end?.getAttribute('data-slots')).toBe('inline');
-    expect(end?.querySelector('.dtb-slots button')?.textContent).toBe('EN');
-    expect(q("[aria-label='More developer tools']")).toBeNull();
+    await act(async () => launcher().click());
+    expect(q('.dtb-slots button')?.textContent).toBe('EN');
   });
 
-  it('moves slots that would leave the links no room into a tray, which opens and closes', async () => {
-    const real = HTMLElement.prototype.getBoundingClientRect;
-    // happy-dom has no layout: give the slots youdesc's width on a 0px row.
-    const spy = vi
-      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-      .mockImplementation(function (this: HTMLElement) {
-        return this.classList.contains('dtb-slots')
-          ? ({ width: 444, height: 44 } as DOMRect)
-          : real.call(this);
-      });
+  it('moves a corner over with Alt + arrow and remembers it', async () => {
+    await render(<DevtoolsBar appId='app' links={[]} storagePrefix='t_' />);
+    launcher().focus();
+    await press('ArrowLeft', { altKey: true });
+    expect(byTestId(DEVTOOLS_BAR_TEST_IDS.ROOT)?.getAttribute('data-corner')).toBe('bottom-left');
+    expect(localStorage.getItem('t_dev_toolbar_corner')).toBe('bottom-left');
+
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await render(<DevtoolsBar appId='app' links={[]} storagePrefix='t_' />);
+    expect(byTestId(DEVTOOLS_BAR_TEST_IDS.ROOT)?.getAttribute('data-corner')).toBe('bottom-left');
+  });
+
+  it('counts failed requests on the launcher until the API page is opened', async () => {
+    // A plain assignment, not vi.spyOn: the log must be able to wrap it.
+    const realFetch = window.fetch;
+    window.fetch = vi.fn().mockResolvedValue(new Response('nope', { status: 500 }));
+    // The log patches fetch only under `next dev`; install it over the mock.
+    vi.stubEnv('NODE_ENV', 'development');
+    installRequestLog();
     try {
       await render(
         <DevtoolsBar
           appId='app'
-          links={[{ href: '/a', label: 'A' }]}
-          slots={{ status: <span>quota · model</span> }}
+          links={[]}
+          features={{ requestLogger: true, routeMap: false, serverRequestLog: false }}
         />
       );
-      const end = q('.dtb-end');
-      expect(end?.getAttribute('data-slots')).toBe('tray');
-      const more = q<HTMLButtonElement>("[aria-label='More developer tools'][aria-expanded]");
-      const tray = q<HTMLElement>('.dtb-slots');
-      expect(more?.getAttribute('aria-expanded')).toBe('false');
-      expect(more?.getAttribute('aria-controls')).toBe(tray?.id);
-      expect(tray?.dataset.open).toBe('false');
-
-      await act(async () => more!.click());
-      expect(more?.getAttribute('aria-expanded')).toBe('true');
-      expect(tray?.dataset.open).toBe('true');
-
       await act(async () => {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await window.fetch('/api/broken');
       });
-      expect(tray?.dataset.open).toBe('false');
-      expect(document.activeElement).toBe(more);
-    } finally {
-      spy.mockRestore();
-    }
-  });
+      expect(launcher().getAttribute('aria-label')).toBe('Developer tools, 1 failed request');
+      expect(q('.dtb-launcher__badge')?.textContent).toBe('1');
 
-  it("sets the logger's aria-controls only while its list is mounted", async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(JSON.stringify({ entries: [], lastId: 0 })));
-    try {
-      await render(
-        <DevtoolsBar appId='app' links={[]} features={{ requestLogger: true, routeMap: false }} />
-      );
-      const listToggle = [...container.querySelectorAll<HTMLButtonElement>('.dtb-button')].find(
-        (b) => b.hasAttribute('aria-expanded') && /list/.test(b.textContent ?? '')
-      );
-      expect(listToggle).toBeDefined();
-      if (listToggle!.getAttribute('aria-expanded') === 'true') {
-        await act(async () => listToggle!.click());
-      }
-      expect(listToggle!.getAttribute('aria-expanded')).toBe('false');
-      expect(listToggle!.hasAttribute('aria-controls')).toBe(false);
-
-      await act(async () => listToggle!.click());
-      const id = listToggle!.getAttribute('aria-controls');
-      expect(id).toBeTruthy();
-      expect(document.getElementById(id!)).not.toBeNull();
+      await act(async () => launcher().click());
+      await act(async () => (document.activeElement as HTMLButtonElement).click());
+      expect(panel()?.dataset.page).toBe('api');
+      await press('Escape');
+      await press('Escape');
+      expect(q('.dtb-launcher__badge')).toBeNull();
     } finally {
-      fetchSpy.mockRestore();
+      vi.unstubAllEnvs();
+      window.fetch = realFetch;
     }
   });
 });

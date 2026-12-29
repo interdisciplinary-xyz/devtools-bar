@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 
+import type { LauncherCorner } from '../../utils/launcher-corner';
+
 /**
- * The bar's layer: below a typical admin bar (9999) and every modal overlay,
- * so modals still cover it. Package-owned so it doesn't depend on the host
+ * The launcher's and panel's layer: below a typical admin bar (9999) and
+ * every modal overlay, so modals still cover them. Package-owned so it doesn't depend on the host
  * app's z-index scale. Override with `zIndex`.
  */
 export const DEVTOOLS_BAR_Z_INDEX = 9998;
@@ -19,7 +21,9 @@ export const DEFAULT_BREAKPOINTS: Readonly<Record<string, number>> = {
 /** Stable test ids. Consumers' unit and e2e tests depend on these. */
 export const DEVTOOLS_BAR_TEST_IDS = {
   ROOT: 'devtools-bar',
+  /** The floating launcher button (opens and closes the panel). */
   TOGGLE: 'devtools-bar-toggle',
+  PANEL: 'devtools-bar-panel',
   LINK: (slug: string) => `devtools-bar-link-${slug}`,
   SWITCH: (id: string) => `devtools-bar-switch-${id}`,
 } as const;
@@ -57,13 +61,6 @@ export type DevtoolsBarSwitch = {
   onChange: (value: string) => void;
 };
 
-/** A legacy storage key whose value is migrated once into the new one. */
-export type DevtoolsBarLegacyFoldKey = {
-  key: string;
-  /** The value that meant "folded" (`'folded'` in youdesc/respect, `'1'` in empatalk). */
-  foldedValue: string;
-};
-
 export type DevtoolsBarFeatures = {
   /** Viewport size + active breakpoint. Default on. */
   viewport?: boolean;
@@ -72,19 +69,28 @@ export type DevtoolsBarFeatures = {
   /** User email · plan · role. Default on when `user` is passed. */
   user?: boolean;
   /**
-   * The API logger row (live browser + server requests). Default on under
+   * The API page (live browser + server requests). Default on under
    * `next dev`, off in a local production build (the node half isn't there).
    */
   requestLogger?: boolean;
+  /**
+   * Poll the dev server's own outgoing requests (`/__dev/request-log`).
+   * Needs the node half in a custom `server.js`; turn it off in an app that
+   * runs plain `next dev`, or every page load asks for it and gets a 404.
+   * Default on (when `requestLogger` is).
+   */
+  serverRequestLog?: boolean;
   /** The route-map view, coverage and autoplay inside the logger. Default = requestLogger. */
   routeMap?: boolean;
+  /** Extra distance in px between the launcher and its corner (default 0, on top of 16px). */
+  launcherOffset?: number;
 };
 
 /**
  * Which page shell the bar is in: youdesc's `/app` (content beside a
  * sidebar), the public `site`, or Payload's `/admin`. The bar itself does
  * nothing with it except expose it as `data-shell` on the root, for host
- * CSS and tests. Line `dev` up with the content edge through `insetStart`.
+ * CSS and tests.
  */
 export type DevtoolsBarShell = 'site' | 'app' | 'admin';
 
@@ -96,8 +102,6 @@ export type DevtoolsBarProps = {
   links: readonly DevtoolsBarLink[];
   /** Namespace for localStorage/sessionStorage keys. Default `dev_`. */
   storagePrefix?: string;
-  /** Fold keys from before the package, read once and migrated. */
-  legacyFoldKeys?: readonly DevtoolsBarLegacyFoldKey[];
   user?: DevtoolsBarUser;
   /** The active locale and every routed locale (non-default ones are URL prefixes). */
   locale?: string;
@@ -109,30 +113,24 @@ export type DevtoolsBarProps = {
    * module importing them directly could drag server-only code in).
    */
   slots?: {
-    /** e.g. youdesc's assistant status. After the links. */
+    /** e.g. youdesc's assistant status. In the panel's menu, under the readouts. */
     status?: ReactNode;
-    /** The host's language switcher. */
+    /** The host's language switcher. In the panel's menu. */
     locale?: ReactNode;
-    /** Anything else, at the very end of the action group. */
+    /** Anything else, after the other slots. */
     end?: ReactNode;
   };
   features?: DevtoolsBarFeatures;
   breakpoints?: Readonly<Record<string, number>>;
   shell?: DevtoolsBarShell;
-  /**
-   * CSS length the bar's content is inset by on the inline-start side, so
-   * the word `dev` lines up with the page's content edge (youdesc's
-   * `CHROME_GUTTER`). Default `0px`.
-   */
-  insetStart?: string;
-  /** In-flow spacer so the fixed bar never hides the page's last row. Default true. */
-  spacer?: boolean;
+  /** The corner the launcher starts in, until the developer drags it. Default `bottom-right`. */
+  defaultCorner?: LauncherCorner;
   zIndex?: number;
   /**
-   * Leave room at the inline start for Next's dev-indicator badge (the "N",
-   * bottom-left under `next dev`), which otherwise covers the `dev` toggle.
-   * Default: on under `next dev`. Turn off if the app moved or disabled the
-   * badge (`devIndicators` in next.config).
+   * In the bottom-left corner, sit above Next's dev-indicator badge (the
+   * "N", bottom-left under `next dev`) instead of on it. Default: on under
+   * `next dev`. Turn off if the app moved or disabled the badge
+   * (`devIndicators` in next.config).
    */
   reserveNextIndicator?: boolean;
   /**

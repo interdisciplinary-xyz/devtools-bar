@@ -1,4 +1,4 @@
-/** The list panel's id; the toggle's `aria-controls` while it is mounted. */
+/** The list's id, named by the API page's region. */
 export const REQUEST_LOG_LIST_ID = 'dev-request-log';
 
 /** `live` = this document's request log; `routes` = the persisted route map. */
@@ -49,13 +49,8 @@ export const REQUEST_LOG_SOURCE_FILTERS: ReadonlyArray<{
 /** Remembered across reloads (route-map testing is full-reload heavy). */
 export type RequestLoggerPrefs = {
   view: RequestLoggerView;
-  listOpen: boolean;
 };
 
 export const DEFAULT_REQUEST_LOGGER_PREFS: RequestLoggerPrefs = {
   view: 'live',
-  listOpen: false,
 };
-
-/** Height of each toolbar row; the list panel sits above both. */
-export const DEVTOOLS_BAR_ROW_HEIGHT_PX = 36;

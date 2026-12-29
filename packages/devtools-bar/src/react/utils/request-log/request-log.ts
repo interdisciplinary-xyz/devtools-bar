@@ -252,8 +252,8 @@ const pollServerLog = (originalFetch: typeof window.fetch) => {
 };
 
 /**
- * Patch `fetch` + `XMLHttpRequest` to record browser requests, and start
- * polling the dev server for server-side ones. Idempotent, and a no-op
+ * Patch `fetch` + `XMLHttpRequest` to record browser requests (the server's
+ * own come from `startServerRequestLog`). Idempotent, and a no-op
  * outside `NODE_ENV=development` on a local hostname, so it can be called
  * unconditionally at module load (which is the point: it must be installed
  * before the page's own effects fire their first requests).
@@ -268,9 +268,26 @@ export function installRequestLog(): void {
   }
   state.installed = true;
   const originalFetch = window.fetch.bind(window);
+  state.originalFetch = originalFetch;
   patchFetch(originalFetch);
   patchXhr();
-  pollServerLog(originalFetch);
+}
+
+/**
+ * Start polling the dev server for its own outgoing requests. Separate from
+ * `installRequestLog` so an app without the node half (plain `next dev`, no
+ * custom `server.js`) never asks for `/__dev/request-log` at all: the bar
+ * calls this only when `features.serverRequestLog` is on. Starting late
+ * loses nothing: the poll asks for everything since this document loaded.
+ * Idempotent; a no-op until `installRequestLog` has run.
+ */
+export function startServerRequestLog(): void {
+  const state = getState();
+  if (!state.originalFetch || state.serverPolling) {
+    return;
+  }
+  state.serverPolling = true;
+  pollServerLog(state.originalFetch);
 }
 
 export function subscribeRequestLog(listener: () => void): () => void {
@@ -291,3 +308,19 @@ export const getRequestLogServerSnapshot = (): readonly RequestLogEntry[] =>
 export function clearRequestLog(): void {
   setEntries(getState(), EMPTY_REQUEST_LOG);
 }
+
+/**
+ * Requests that failed (4xx/5xx, or no response at all) and started at or
+ * after `sinceMs`: the launcher's badge. `sinceMs` is when the developer last
+ * opened the API page, so the count is "failures you haven't looked at".
+ */
+export const countFailedSince = (
+  entries: readonly RequestLogEntry[],
+  sinceMs: number
+): number =>
+  entries.filter(
+    (entry) =>
+      entry.startedAt >= sinceMs &&
+      (entry.status === 'failed' ||
+        (typeof entry.status === 'number' && entry.status >= 400))
+  ).length;

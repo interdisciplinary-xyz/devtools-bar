@@ -107,11 +107,10 @@ const eagerManifests = walk(
 const loadsUpFront = (file) => eagerManifests.includes(file.split('/').pop());
 
 const hits = [];
-// In CSS, the public hooks (`[data-devtools-bar]`, `data-rows`) are fair game
-// for a host's own stylesheet (youdesc lifts its rows with
-// `html:has([data-devtools-bar])`). The package's stylesheet is told apart by
-// its internal `.dtb-*` classes, which hosts must not target.
-const CSS_MARKERS = ['.dtb-row', '.dtb-actions', '.dtb-spacer'];
+// In CSS, the public hook `[data-devtools-bar]` is fair game for a host's own
+// stylesheet. The package's stylesheet is told apart by its internal `.dtb-*`
+// classes, which hosts must not target.
+const CSS_MARKERS = ['.dtb-launcher', '.dtb-panel', '.dtb-menu'];
 for (const file of walk(staticDir, (f) => /\.(js|css)$/.test(f))) {
   const src = readFileSync(file, 'utf8');
   const these = file.endsWith('.css') ? CSS_MARKERS : markers;

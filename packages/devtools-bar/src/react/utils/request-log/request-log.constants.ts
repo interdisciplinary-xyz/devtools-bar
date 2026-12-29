@@ -38,6 +38,9 @@ export type RequestLogState = {
   listeners: Set<() => void>;
   nextId: number;
   installed: boolean;
+  /** The unpatched `fetch`, kept for the server poll (which must not log itself). */
+  originalFetch?: typeof window.fetch;
+  serverPolling?: boolean;
 };
 
 /** Oldest entries are dropped past this, so a long session can't grow unbounded. */

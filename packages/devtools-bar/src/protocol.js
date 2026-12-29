@@ -45,7 +45,7 @@ export const DEFAULT_DEV_STORAGE_PREFIX = 'dev_';
 /**
  * @typedef {{
  *   local: {
- *     TOOLBAR_COLLAPSED: string;
+ *     LAUNCHER_CORNER: string;
  *     TOOLBAR_LOGGER: string;
  *     ROUTE_MAP: string;
  *   };
@@ -58,7 +58,7 @@ export const DEFAULT_DEV_STORAGE_PREFIX = 'dev_';
 
 /**
  * Browser storage keys of the dev tooling, namespaced by the host app's
- * prefix (e.g. `myapp_` → `myapp_dev_toolbar_collapsed`; the first host
+ * prefix (e.g. `myapp_` → `myapp_dev_toolbar_corner`; the first host
  * passes the prefix its keys had before the package existed, so they are
  * unchanged). They only ever exist on a developer's machine.
  *
@@ -68,9 +68,9 @@ export const DEFAULT_DEV_STORAGE_PREFIX = 'dev_';
 export function createDevStorageKeys(prefix) {
   return {
     local: {
-      /** Toolbar collapsed to the corner pill. */
-      TOOLBAR_COLLAPSED: `${prefix}dev_toolbar_collapsed`,
-      /** API logger: active view + list open. */
+      /** The corner the floating launcher was dragged to. */
+      LAUNCHER_CORNER: `${prefix}dev_toolbar_corner`,
+      /** API logger: active view. */
       TOOLBAR_LOGGER: `${prefix}dev_toolbar_logger`,
       /** The persisted "routes visited × requests made" test run. */
       ROUTE_MAP: `${prefix}dev_route_map`,

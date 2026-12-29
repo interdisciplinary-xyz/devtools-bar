@@ -51,27 +51,19 @@ describe('styles.css', () => {
     }
   });
 
-  it('never lets the end group (with the fold button) shrink', () => {
-    const end = rules.filter((r) => selectors(r).includes('.dtb-end'));
-    expect(end.length).toBeGreaterThan(0);
-    for (const rule of end) {
-      const shrink = decl(rule.body, 'flex-shrink');
-      expect([undefined, '0']).toContain(shrink);
+  it('takes no layout: the root is fixed and the old spacer and rows are gone', () => {
+    const root = rules.find((r) => r.selector === '[data-devtools-bar]')!;
+    expect(decl(root.body, 'position')).toBe('fixed');
+    for (const gone of ['.dtb-spacer', '.dtb-row', '--dtb-row-height', '--dev-bar-height']) {
+      expect(css).not.toContain(gone);
     }
   });
 
-  it('the spacer reads the same, host-overridable heights as the bar', () => {
-    const spacer2 = rules.find((r) => r.selector === ".dtb-spacer[data-rows='2']");
-    expect(decl(spacer2!.body, 'height')).toBe(
-      'calc(var(--dtb-row-height, 44px) + var(--dtb-logger-height, 36px))'
-    );
-    const spacer = rules.find((r) => r.selector === '.dtb-spacer');
-    expect(decl(spacer!.body, 'height')).toBe('var(--dtb-row-height, 44px)');
-    // Declared on the bar they would shadow a :root override for the bar
-    // but not for its sibling spacer; the defaults live in the fallbacks.
-    for (const rule of rules.filter((r) => selectors(r).includes('[data-devtools-bar]'))) {
-      expect(decl(rule.body, '--dtb-row-height')).toBeUndefined();
-      expect(decl(rule.body, '--dtb-logger-height')).toBeUndefined();
+  it('places the launcher in each of the four corners', () => {
+    for (const corner of ["^='top'", "^='bottom'", "$='left'", "$='right'"]) {
+      expect(rules.some((r) => r.selector === `[data-devtools-bar][data-corner${corner}]`)).toBe(
+        true
+      );
     }
   });
 
