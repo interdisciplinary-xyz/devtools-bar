@@ -12,10 +12,10 @@ on a developer’s machine only, never for a real user.
 
 ## Why it exists
 
-Three apps (youdesc, respect.click and empatalk) had each grown their own bar for the same jobs: jump
-to `/admin` or the design system, flip a feature switch, see the breakpoint, and watch which requests
-a page makes. The three copies drifted apart, each with its own layout hacks to make room for a strip
-along the bottom of the page.
+Apps on this stack each grow their own developer bar for the same jobs: jump to `/admin` or the
+design system, flip a feature switch, see the breakpoint, and watch which requests a page makes.
+The copies drift apart, each with its own layout hacks to make room for a strip along the bottom of
+the page.
 
 This package does those jobs once, as a 36px launcher in a corner of the viewport, the same size and
 position as Next’s dev indicator. It takes no room, so the app has nothing to pad. It also plays
@@ -29,19 +29,20 @@ through every route of the app, records what each one requests, and says what to
 
 ## Supported stack
 
-| Supports | Version |
-| --- | --- |
-| Next.js, App Router | 15.5 – 16 |
-| React | 19 |
-| Payload CMS (admin header slot) | 3 |
-| Styling in the host app | Tailwind 3 or 4, or plain CSS |
-| GraphQL requests | Payload’s `/api/graphql`, or any `…/graphql` endpoint |
-| Server | `next dev` alone, or a custom `server.js` with the node half |
+| Layer | Supported | Integration |
+| --- | --- | --- |
+| Next.js, App Router | 15.5 – 16 | [`<DevtoolsBarGate>`, `withDevtoolsBar`](/docs/integrations/#nextjs) |
+| Payload CMS | 3 | [`devtoolsBarPlugin`](/docs/integrations/#payload-cms): the bar in `/admin` |
+| TypeScript | 5 | Written in it, with declarations |
+| React | 19 | `<DevtoolsBar>`, `<DevtoolsBarLazy>` |
+| Tailwind CSS | 4 or 3, or none | [Theme mapping](/docs/integrations/#tailwind-css) |
+| GraphQL | Payload’s `/api/graphql`, or any endpoint | [Per-operation requests and suggestions](/docs/integrations/#graphql) |
+| Server | `next dev`, or a custom `server.js` | The node half: server requests, every `page.tsx` |
 
 The package brings its own scoped CSS and inline icons. It does not depend on the app’s Tailwind,
 icon set or component library.
 
 ## Status
 
-**v0.1.0, not yet tagged.** It is built for the three apps above first, so its API follows their
-needs. Other Next.js apps are welcome to use it, but expect breaking changes before 1.0.
+**v0.1.0, not yet tagged or on npm.** It will be published to npm from the `v0.1.0` tag. youdesc, respect.click and
+empatalk run it today. Expect breaking changes before 1.0.

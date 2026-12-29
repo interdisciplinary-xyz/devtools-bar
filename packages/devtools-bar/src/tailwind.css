@@ -1,0 +1,34 @@
+/*
+ * @interdisciplinary/devtools-bar/tailwind.css: the bar themed from a
+ * Tailwind CSS v4 theme. Import it after the app's `@import 'tailwindcss'`:
+ *
+ *   @import 'tailwindcss';
+ *   @import '@interdisciplinary/devtools-bar/tailwind.css';
+ *
+ * It takes the app's `--font-mono`, and any of these optional theme colours:
+ *
+ *   @theme {
+ *     --color-devtools-accent: var(--color-violet-400);
+ *     --color-devtools-bg: var(--color-zinc-950);
+ *     --color-devtools-fg: var(--color-zinc-300);
+ *     --color-devtools-border: var(--color-zinc-800);
+ *   }
+ *
+ * Unset tokens fall back to the bar's own colours. It sets variables only, so
+ * the bar never depends on the app's utilities or preflight.
+ */
+[data-devtools-bar] {
+  --dtb-font: var(
+    --font-mono,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace
+  );
+  --dtb-accent: var(--color-devtools-accent, #2dd4bf);
+  --dtb-bg: var(--color-devtools-bg, #0a0a0a);
+  --dtb-fg-strong: var(--color-devtools-fg-strong, #fff);
+  --dtb-fg: var(--color-devtools-fg, rgb(255 255 255 / 0.72));
+  --dtb-border: var(--color-devtools-border, rgb(255 255 255 / 0.1));
+}

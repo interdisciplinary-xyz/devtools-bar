@@ -2,86 +2,94 @@ export const metadata = { title: 'Quick start' };
 
 # Quick start
 
-Four steps: install, let Next compile it, and three small files.
+Install the package, then render it in your root layout behind the gate. Two imports, no config.
 
 ## 1. Install
 
-`v0.1.0` isn’t tagged yet, so for now an app installs a packed tarball. From the app’s root, with
-`devtools-bar` cloned next to it:
+```bash
+pnpm add @interdisciplinary/devtools-bar
+```
+
+This works once `v0.1.0` is published to npm. Until then, pack it from a clone next to your app and
+install the tarball:
 
 ```bash
 pnpm --dir ../devtools-bar/packages/devtools-bar pack --pack-destination "$PWD/vendor"
 pnpm add "@interdisciplinary/devtools-bar@file:vendor/interdisciplinary-devtools-bar-0.1.0.tgz"
 ```
 
-Commit the tarball. Once `v0.1.0` is tagged, install from the tag instead:
+## 2. Render it behind the gate
 
-```bash
-pnpm add "github:interdisciplinary-xyz/devtools-bar#v0.1.0&path:/packages/devtools-bar"
-```
+```tsx title="src/app/layout.tsx"
+import { DevtoolsBarGate } from '@interdisciplinary/devtools-bar/next';
+import { DevtoolsBarLazy } from '@interdisciplinary/devtools-bar/react/lazy';
+import type { ReactNode } from 'react';
 
-## 2. Let Next compile it
-
-The package ships TypeScript source:
-
-```js title="next.config.mjs"
-export default {
-  transpilePackages: ['@interdisciplinary/devtools-bar'],
-};
-```
-
-## 3. The adapter
-
-The only file that knows your app: its links, user and switches.
-
-```tsx title="src/devtools/devtools-adapter.tsx"
-'use client';
-
-import '@interdisciplinary/devtools-bar/styles.css';
-import { DevtoolsBar } from '@interdisciplinary/devtools-bar/react';
-
-export default function DevtoolsAdapter() {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <DevtoolsBar
-      appId='myapp'
-      storagePrefix='myapp_'
-      links={[
-        { label: 'Admin', href: '/admin' },
-        { label: 'Design system', href: '/design-system', devOnly: true },
-      ]}
-      features={{ serverRequestLog: false }}
-    />
+    <html lang='en'>
+      <body>
+        {children}
+        <DevtoolsBarGate>
+          <DevtoolsBarLazy
+            appId='myapp'
+            storagePrefix='myapp_'
+            links={[{ label: 'Design system', href: '/design-system', devOnly: true }]}
+            features={{ serverRequestLog: false }}
+          />
+        </DevtoolsBarGate>
+      </body>
+    </html>
   );
 }
 ```
 
-## 4. Load it lazily, behind the gate
+Run `next dev`: the launcher appears in the bottom-right corner.
+
+`DevtoolsBarGate` is a server component, so a production build renders nothing. `DevtoolsBarLazy`
+loads the bar and its stylesheet in a chunk of their own, only on a page where the gate said yes.
+
+## Props with functions
+
+A server layout can pass only serializable props. For switches with `onChange`, or a user read on
+the client, write a small client adapter and load it lazily inside the gate:
+
+```tsx title="src/devtools/devtools-adapter.tsx"
+'use client';
+
+import { DevtoolsBar } from '@interdisciplinary/devtools-bar/react';
+import '@interdisciplinary/devtools-bar/styles.css';
+import { useState } from 'react';
+
+export default function DevtoolsAdapter() {
+  const [variant, setVariant] = useState('a');
+  return (
+    <DevtoolsBar
+      appId='myapp'
+      links={[{ label: 'Admin', href: '/admin' }]}
+      switches={[
+        { id: 'variant', label: 'Variant', value: variant, options: ['a', 'b'], onChange: setVariant },
+      ]}
+    />
+  );
+}
+```
 
 ```tsx title="src/devtools/devtools-lazy.tsx"
 'use client';
 
 import dynamic from 'next/dynamic';
 
-// Its own chunk: a page whose gate says no never downloads the bar or its CSS.
-export const DevtoolsLazy = dynamic(() => import('./devtools-adapter'), {
-  ssr: false,
-});
+export const DevtoolsLazy = dynamic(() => import('./devtools-adapter'), { ssr: false });
 ```
 
-```tsx title="src/devtools/devtools-mount.tsx"
-import 'server-only';
+Then render `<DevtoolsBarGate><DevtoolsLazy /></DevtoolsBarGate>` in the layout.
 
-import { shouldRenderDevtoolsBar } from '@interdisciplinary/devtools-bar/next';
+## Next steps
 
-import { DevtoolsLazy } from './devtools-lazy';
-
-export async function DevtoolsMount() {
-  return (await shouldRenderDevtoolsBar()) ? <DevtoolsLazy /> : null;
-}
-```
-
-Render `<DevtoolsMount />` in your root layout’s `<body>`. Run `next dev`: the launcher appears in the
-bottom-right corner.
+- [Stack integrations](/docs/integrations/): the Payload plugin for `/admin`, Tailwind theming,
+  GraphQL endpoints, and installing from source.
+- [Configuration](/docs/configuration/): every prop.
 
 ## With a custom server
 

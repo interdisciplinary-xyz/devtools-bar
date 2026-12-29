@@ -10,10 +10,10 @@ import {
 /**
  * - `dev-only`: only under `next dev`. A production build never renders the
  *   bar, and with the host's dynamic import inside a `NODE_ENV` branch it
- *   never even ships it (empatalk's policy).
+ *   never even ships it.
  * - `dev-or-local-host`: also on a LOCAL production build (`next start` on
- *   loopback), so you can check a prod build with the bar on (youdesc and
- *   respect.click's policy). The code then ships as a lazy chunk.
+ *   loopback), so you can check a prod build with the bar on. The code then
+ *   ships as a lazy chunk.
  *   The production check trusts the `Host` header, which the client writes.
  *   That is only safe where something in front routes by Host and never sends
  *   a request carrying `Host: localhost` to the app (Vercel). A `next start`
@@ -41,11 +41,16 @@ export type DevtoolsBarGateOptions = {
   /** True under the app's test runner; the bar is hidden unless `showInTests`. */
   isTest?: boolean;
   showInTests?: boolean;
-  /** Extra opt-out cookie names (value `off`), e.g. respect.click's `dev-bar`. */
+  /**
+   * More opt-out cookie names (value `off`) besides `devtools_bar`, e.g. a
+   * name an app's test suite already sets.
+   */
+  optOutCookies?: readonly string[];
+  /** @deprecated Renamed `optOutCookies`; kept until 1.0. */
   legacyOptOutCookies?: readonly string[];
   /**
    * Extra hostnames trusted for a LOCAL PRODUCTION build in
-   * `dev-or-local-host` mode, e.g. `youdesc.local`. Loopback is always trusted.
+   * `dev-or-local-host` mode, e.g. `myapp.local`. Loopback is always trusted.
    */
   extraLocalHostnames?: readonly string[];
 };
@@ -99,6 +104,7 @@ export function decideDevtoolsBar(
     localClient = 'host',
     isTest = false,
     showInTests = false,
+    optOutCookies = [],
     legacyOptOutCookies = [],
     extraLocalHostnames = [],
   } = options;
@@ -106,7 +112,11 @@ export function decideDevtoolsBar(
   if (isTest && !showInTests) {
     return { render: false, reason: 'test runner' };
   }
-  for (const name of [DEVTOOLS_BAR_OPT_OUT_COOKIE, ...legacyOptOutCookies]) {
+  for (const name of [
+    DEVTOOLS_BAR_OPT_OUT_COOKIE,
+    ...optOutCookies,
+    ...legacyOptOutCookies,
+  ]) {
     if (input.cookie(name) === DEVTOOLS_BAR_OPT_OUT_VALUE) {
       return { render: false, reason: `opt-out cookie ${name}=off` };
     }

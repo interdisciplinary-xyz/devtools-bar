@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   countGraphqlErrors,
@@ -6,6 +6,7 @@ import {
   isGraphqlUrl,
   parseGraphqlRequest,
   selectionDepth,
+  setGraphqlEndpoints,
 } from './graphql-operation';
 
 const url = (path: string) => new URL(path, 'http://localhost:3000');
@@ -112,5 +113,22 @@ describe('graphql-operation', () => {
     ).toBe(1);
     expect(countGraphqlErrors('{"data":{}}')).toBe(0);
     expect(countGraphqlErrors('<html>')).toBe(0);
+  });
+});
+
+describe('isGraphqlUrl endpoints', () => {
+  afterEach(() => setGraphqlEndpoints(undefined));
+
+  it('matches any path ending in /graphql by default', () => {
+    expect(isGraphqlUrl(new URL('http://x/api/graphql'))).toBe(true);
+    expect(isGraphqlUrl(new URL('http://x/graphql/'))).toBe(true);
+    expect(isGraphqlUrl(new URL('http://x/api/gql'))).toBe(false);
+  });
+
+  it('uses configured paths and patterns instead', () => {
+    setGraphqlEndpoints(['/api/gql/', /^\/v\d+\/query$/]);
+    expect(isGraphqlUrl(new URL('http://x/api/gql'))).toBe(true);
+    expect(isGraphqlUrl(new URL('http://x/v2/query'))).toBe(true);
+    expect(isGraphqlUrl(new URL('http://x/api/graphql'))).toBe(false);
   });
 });

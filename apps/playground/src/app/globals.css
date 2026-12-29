@@ -251,7 +251,7 @@ h2 {
   background: #34d399;
 }
 
-/* empatalk-style drop-up switcher, in a layer like Tailwind 4 utilities. */
+/* Drop-up language switcher, in a layer like Tailwind 4 utilities. */
 @layer host-utilities {
   .pg-dropup {
     position: relative;

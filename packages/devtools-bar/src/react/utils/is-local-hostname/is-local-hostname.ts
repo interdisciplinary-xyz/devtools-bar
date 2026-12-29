@@ -2,9 +2,8 @@
  * Whether a hostname is this machine (or a dev-only `.local`/`.localhost`
  * alias such as Portless's `myapp.local`).
  *
- * Union of the three apps' former lists: empatalk's `localhost` / `[::1]` /
- * `*.local` / `*.localhost`, plus youdesc's observation that ALL of
- * 127.0.0.0/8 is loopback, not only 127.0.0.1.
+ * `localhost`, `[::1]`, `*.local`, `*.localhost`, and all of 127.0.0.0/8
+ * (every address in it is loopback, not only 127.0.0.1).
  */
 const LOCAL_HOSTNAMES = new Set(['localhost', '[::1]', '::1']);
 

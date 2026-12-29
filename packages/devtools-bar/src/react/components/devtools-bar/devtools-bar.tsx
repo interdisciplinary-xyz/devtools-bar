@@ -21,6 +21,7 @@ import {
   getDevtoolsBarConfig,
 } from '../../utils/devtools-bar-config';
 import { activeBreakpoint, visibleLinks } from '../../utils/display';
+import { setGraphqlEndpoints } from '../../utils/graphql-operation';
 import { isLocalHostname } from '../../utils/is-local-hostname';
 import {
   type LauncherCorner,
@@ -94,6 +95,7 @@ export const DevtoolsBar = ({
   switches = [],
   slots = {},
   features = {},
+  graphql,
   breakpoints = DEFAULT_BREAKPOINTS,
   shell = 'site',
   defaultCorner = 'bottom-right',
@@ -108,6 +110,7 @@ export const DevtoolsBar = ({
     defaultLocale,
     nodeHalf: features.serverRequestLog ?? true,
   });
+  setGraphqlEndpoints(graphql?.endpoints);
 
   const requestLoggerOn = features.requestLogger ?? IS_DEVELOPMENT;
   const serverLogOn = requestLoggerOn && (features.serverRequestLog ?? true);

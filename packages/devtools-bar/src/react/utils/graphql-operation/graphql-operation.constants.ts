@@ -20,3 +20,11 @@ export type GraphqlOperation = {
 };
 
 export const GRAPHQL_EXCERPT_LENGTH = 120;
+
+/** A path (`/api/graphql`) or a pattern tested against the request's path. */
+export type GraphqlEndpoint = string | RegExp;
+
+/** Payload's `/api/graphql`, or any other path ending in `/graphql`. */
+export const DEFAULT_GRAPHQL_ENDPOINTS: readonly GraphqlEndpoint[] = [
+  /\/graphql\/?$/,
+];

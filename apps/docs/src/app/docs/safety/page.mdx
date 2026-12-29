@@ -6,7 +6,8 @@ The bar’s one promise is that it never renders for a real user. Three layers k
 
 ## 1. One server-side gate
 
-Every render goes through `shouldRenderDevtoolsBar()` from `@interdisciplinary/devtools-bar/next`.
+Every render goes through `shouldRenderDevtoolsBar()` from `@interdisciplinary/devtools-bar/next`, or
+the `<DevtoolsBarGate>` component around it (the Payload plugin uses it too).
 It fails closed: anything it can’t decide is a no.
 
 - **Under `next dev`** it shows the bar only to a local client: a local `Host` by default, or, with
@@ -14,7 +15,7 @@ It fails closed: anything it can’t decide is a no.
   `X-Forwarded-Host`.
 - **In a production build** it is hidden (`mode: 'dev-only'`, the default). `mode:
   'dev-or-local-host'` also allows a local production build on loopback.
-- **A `devtools_bar=off` cookie** hides it everywhere.
+- **A `devtools_bar=off` cookie** hides it everywhere, as do any `optOutCookies` you name.
 
 `explainDevtoolsBarGate()` returns the decision with its reason, for debugging.
 

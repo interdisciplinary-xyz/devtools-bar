@@ -14,7 +14,12 @@
  * panel that opens from it. It takes no layout; nothing on the page moves.
  */
 
-[data-devtools-bar] {
+/*
+ * The defaults, at zero specificity (:where), so any rule of the host's wins
+ * whatever order the stylesheets load in: this one arrives with the bar's
+ * lazy chunk, usually after the app's CSS.
+ */
+:where([data-devtools-bar]) {
   --dtb-bg: #0a0a0a;
   --dtb-bg-panel: rgb(10 10 10 / 0.96);
   --dtb-fg: rgb(255 255 255 / 0.72);
@@ -40,7 +45,9 @@
   /* Next's badge (36px) plus an 8px gap, when stacked above it. */
   --dtb-next-indicator: 0px;
   --dtb-z: 9998;
+}
 
+[data-devtools-bar] {
   position: fixed;
   z-index: var(--dtb-z);
   width: var(--dtb-launcher-size);

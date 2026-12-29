@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { DevtoolsBarMount } from '@/devtools/mount';
 
 /**
- * The gated app shell with a sidebar (youdesc `/app`).
+ * The gated app shell with a sidebar (an app's signed-in `/app`).
  */
 export default function AppShellLayout({ children }: { children: ReactNode }) {
   return (

@@ -53,6 +53,15 @@ describe('styles.css', () => {
     }
   });
 
+  it('declares the --dtb-* defaults at zero specificity, so any host rule wins', () => {
+    const defaults = rules.find(
+      (r) => r.selector === ':where([data-devtools-bar])'
+    );
+    expect(defaults && decl(defaults.body, '--dtb-accent')).toBeTruthy();
+    const root = rules.find((r) => r.selector === '[data-devtools-bar]')!;
+    expect(decl(root.body, '--dtb-accent')).toBeUndefined();
+  });
+
   it('takes no layout: the root is fixed and the old spacer and rows are gone', () => {
     const root = rules.find((r) => r.selector === '[data-devtools-bar]')!;
     expect(decl(root.body, 'position')).toBe('fixed');
@@ -77,7 +86,9 @@ describe('styles.css', () => {
   });
 
   it('--dtb-fg-faint meets 4.5:1 on --dtb-bg (it is used for 10–11px text)', () => {
-    const root = rules.find((r) => r.selector === '[data-devtools-bar]')!;
+    const root = rules.find(
+      (r) => r.selector === ':where([data-devtools-bar])'
+    )!;
     const bg = /^#([0-9a-f]{6})$/i.exec(decl(root.body, '--dtb-bg')!)![1]!;
     const faint = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(
       decl(root.body, '--dtb-fg-faint')!
