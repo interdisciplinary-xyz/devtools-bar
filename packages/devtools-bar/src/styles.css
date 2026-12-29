@@ -1,0 +1,699 @@
+/*
+ * @interdisciplinary/devtools-bar — scoped styles.
+ *
+ * Plain CSS, no Tailwind: the consumers run Tailwind 3, Tailwind 4 and
+ * plain CSS. Every rule is under [data-devtools-bar] (or a .dtb- class that
+ * only the bar renders), so nothing leaks into the host page. Theme it by
+ * overriding the --dtb-* variables on [data-devtools-bar].
+ *
+ * The host's slot content (inside .dtb-slots) is the host's: it inherits the
+ * bar's font and colour, but no reset or focus rule here touches it. Hosts
+ * style it with their own CSS, Tailwind layers included.
+ *
+ * Shape (ADR 0002): a floating launcher in a corner of the viewport and a
+ * panel that opens from it. It takes no layout; nothing on the page moves.
+ */
+
+/*
+ * The defaults, at zero specificity (:where), so any rule of the host's wins
+ * whatever order the stylesheets load in: this one arrives with the bar's
+ * lazy chunk, usually after the app's CSS.
+ */
+:where([data-devtools-bar]) {
+  --dtb-bg: #0a0a0a;
+  --dtb-bg-panel: rgb(10 10 10 / 0.96);
+  --dtb-fg: rgb(255 255 255 / 0.72);
+  --dtb-fg-strong: #fff;
+  --dtb-fg-dim: rgb(255 255 255 / 0.5);
+  /* 0.5 on #0a0a0a is ~5.3:1, enough for 10–11px text (WCAG 1.4.3). */
+  --dtb-fg-faint: rgb(255 255 255 / 0.5);
+  --dtb-border: rgb(255 255 255 / 0.1);
+  --dtb-hover: rgb(255 255 255 / 0.08);
+  --dtb-accent: #2dd4bf;
+  --dtb-ok: #34d399;
+  --dtb-warn: #fcd34d;
+  --dtb-error: #f87171;
+  --dtb-info: #7dd3fc;
+  --dtb-focus: #fff;
+  --dtb-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --dtb-font-size: 11px;
+  /* Next's dev indicator: 36px, 20px from its corner. The launcher matches
+     it, so the two line up when they share the bottom-left corner. */
+  --dtb-launcher-size: 36px;
+  /* Distance from the corner; the bar sets it from `features.launcherOffset`. */
+  --dtb-offset: 20px;
+  /* Next's badge (36px) plus an 8px gap, when stacked above it. */
+  --dtb-next-indicator: 0px;
+  --dtb-z: 9998;
+}
+
+[data-devtools-bar] {
+  position: fixed;
+  z-index: var(--dtb-z);
+  width: var(--dtb-launcher-size);
+  height: var(--dtb-launcher-size);
+  color: var(--dtb-fg);
+  font-family: var(--dtb-font);
+  font-size: var(--dtb-font-size);
+  line-height: 1.4;
+  text-align: start;
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-devtools-bar][data-corner^='top'] {
+  top: var(--dtb-offset);
+}
+[data-devtools-bar][data-corner^='bottom'] {
+  bottom: var(--dtb-offset);
+}
+[data-devtools-bar][data-corner$='left'] {
+  left: var(--dtb-offset);
+}
+[data-devtools-bar][data-corner$='right'] {
+  right: var(--dtb-offset);
+}
+
+/* Bottom-left under `next dev`: above Next's "N" badge, not on it. */
+[data-devtools-bar][data-reserve-next-indicator] {
+  --dtb-next-indicator: 44px;
+}
+[data-devtools-bar][data-corner='bottom-left'] {
+  bottom: calc(var(--dtb-offset) + var(--dtb-next-indicator));
+}
+
+[data-devtools-bar][data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* The bar's own elements only; `:not(:where(.dtb-slots *))` keeps the
+   specificity at (0,1,0) and leaves the host's slot content alone. */
+[data-devtools-bar] *:not(:where(.dtb-slots *)),
+[data-devtools-bar] *:not(:where(.dtb-slots *))::before,
+[data-devtools-bar] *:not(:where(.dtb-slots *))::after {
+  box-sizing: border-box;
+}
+
+[data-devtools-bar] :where(button, a):not(:where(.dtb-slots *)) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+[data-devtools-bar] :where(button, a):not(:where(.dtb-slots *)):focus-visible {
+  outline: 2px solid var(--dtb-focus);
+  outline-offset: -2px;
+}
+
+[data-devtools-bar] :where(button):not(:where(.dtb-slots *)):disabled {
+  cursor: default;
+}
+
+/* ---------- launcher ---------- */
+
+.dtb-launcher {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  /* Next's badge, value for value: translucent black, a dark outer ring,
+     a light inner one and a soft drop shadow. */
+  background: rgb(0 0 0 / 0.8);
+  box-shadow:
+    0 0 0 1px #171717,
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 16px 32px -8px rgb(0 0 0 / 0.24);
+  backdrop-filter: blur(48px);
+  color: var(--dtb-fg-strong);
+  touch-action: none;
+  transition: background-color 0.15s;
+}
+.dtb-launcher:hover {
+  background: rgb(0 0 0 / 0.9);
+}
+[data-devtools-bar] .dtb-launcher:focus-visible {
+  outline-offset: 2px;
+}
+[data-devtools-bar][data-open='true'] .dtb-launcher {
+  box-shadow:
+    0 0 0 1px #171717,
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 0 0 3px var(--dtb-accent),
+    0 16px 32px -8px rgb(0 0 0 / 0.24);
+}
+
+.dtb-launcher__badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 5px;
+  border-radius: 9px;
+  background: #dc2626;
+  box-shadow: 0 0 0 2px var(--dtb-bg);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  white-space: nowrap;
+}
+.dtb-launcher__badge--ok {
+  background: #059669;
+}
+
+/* ---------- panel ---------- */
+
+.dtb-panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-width: calc(100vw - 2 * var(--dtb-offset));
+  max-height: calc(100vh - var(--dtb-launcher-size) - 3 * var(--dtb-offset));
+  overflow: auto;
+  border: 1px solid var(--dtb-border);
+  border-radius: 12px;
+  background: var(--dtb-bg-panel);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.4);
+  backdrop-filter: blur(8px);
+  color: var(--dtb-fg);
+}
+[data-corner^='bottom'] > .dtb-panel {
+  bottom: calc(100% + 8px);
+}
+[data-corner^='top'] > .dtb-panel {
+  top: calc(100% + 8px);
+}
+[data-corner$='left'] > .dtb-panel {
+  left: 0;
+}
+[data-corner$='right'] > .dtb-panel {
+  right: 0;
+}
+
+/* The API page is a table: wider, with a fixed height its list scrolls in. */
+.dtb-panel[data-page='api'] {
+  width: 600px;
+  height: 440px;
+  overflow: hidden;
+}
+
+.dtb-panel__header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px 6px 6px 12px;
+  border-bottom: 1px solid var(--dtb-border);
+}
+.dtb-panel__header > .dtb-icon-button:first-child {
+  margin-inline-start: -6px;
+}
+.dtb-panel__title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--dtb-fg-strong);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dtb-readouts {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+}
+.dtb-readouts:empty {
+  display: none;
+}
+.dtb-readout {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.dtb-readout__label {
+  width: 64px;
+  flex-shrink: 0;
+  color: var(--dtb-fg-dim);
+}
+.dtb-readout__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Never a scroller (it would clip a slot's own drop-up menu). */
+.dtb-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--dtb-border);
+}
+
+.dtb-menu {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border-top: 1px solid var(--dtb-border);
+}
+.dtb-panel__header + .dtb-menu {
+  border-top: 0;
+}
+.dtb-menu__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  color: var(--dtb-fg-strong);
+  font-size: 12px;
+}
+.dtb-menu__row:hover {
+  background: var(--dtb-hover);
+}
+.dtb-menu__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dtb-menu__row[data-missing] {
+  color: var(--dtb-fg-dim);
+}
+.dtb-menu__row[data-missing] .dtb-menu__label {
+  text-decoration: line-through;
+  text-decoration-color: rgb(248 113 113 / 0.6);
+}
+.dtb-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.dtb-menu__detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dtb-fg-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.dtb-menu__detail.dtb-tone-error {
+  color: var(--dtb-error);
+}
+
+.dtb-switches {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+/* ---------- API page ---------- */
+
+.dtb-api {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.dtb-api__tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 12px 0;
+}
+.dtb-api__tabs:empty {
+  display: none;
+}
+.dtb-api__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--dtb-border);
+}
+.dtb-api__list {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+/* ---------- buttons ---------- */
+
+.dtb-icon-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+.dtb-icon-button:hover {
+  background: var(--dtb-hover);
+}
+
+.dtb-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.dtb-button:hover,
+.dtb-filter:hover,
+.dtb-tab:hover {
+  color: var(--dtb-fg-strong);
+}
+
+.dtb-tab {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.dtb-tab[aria-pressed='true'] {
+  background: rgb(255 255 255 / 0.15);
+  color: var(--dtb-fg-strong);
+  font-weight: 600;
+}
+
+.dtb-filter[aria-pressed='true'] {
+  color: var(--dtb-fg-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.dtb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.dtb-pill--ok {
+  background: rgb(16 185 129 / 0.2);
+  color: #6ee7b7;
+}
+.dtb-pill--ok:hover {
+  background: rgb(16 185 129 / 0.3);
+}
+.dtb-pill--danger {
+  background: rgb(239 68 68 / 0.2);
+  color: #fca5a5;
+}
+.dtb-pill--danger:hover {
+  background: rgb(239 68 68 / 0.3);
+}
+
+/* ---------- switch ---------- */
+
+.dtb-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 6px;
+  flex-shrink: 0;
+}
+.dtb-switch__options {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 4px;
+}
+.dtb-switch__option {
+  padding: 2px 6px;
+  transition: background 0.15s;
+}
+.dtb-switch__option:hover {
+  background: var(--dtb-hover);
+  color: var(--dtb-fg-strong);
+}
+.dtb-switch__option[aria-checked='true'] {
+  background: var(--dtb-accent);
+  color: #0a0a0a;
+}
+
+/* ---------- text ---------- */
+
+.dtb-icon {
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+.dtb-strong {
+  color: var(--dtb-fg-strong);
+}
+.dtb-bold {
+  font-weight: 600;
+}
+.dtb-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: var(--dtb-fg-strong);
+  font-weight: 600;
+}
+.dtb-sep {
+  color: rgb(255 255 255 / 0.2);
+}
+.dtb-truncate {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dtb-tone-accent {
+  color: var(--dtb-accent);
+}
+.dtb-tone-dim {
+  color: var(--dtb-fg-dim);
+}
+.dtb-tone-faint {
+  color: var(--dtb-fg-faint);
+}
+.dtb-tone-ok {
+  color: var(--dtb-ok);
+}
+.dtb-tone-warn {
+  color: var(--dtb-warn);
+}
+.dtb-tone-error {
+  color: var(--dtb-error);
+}
+.dtb-tone-info {
+  color: var(--dtb-info);
+}
+
+.dtb-progress {
+  display: block;
+  width: 80px;
+  height: 4px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.1);
+}
+.dtb-progress__bar {
+  display: block;
+  height: 100%;
+  background: var(--dtb-ok);
+}
+
+/* ---------- tables ---------- */
+
+.dtb-empty {
+  margin: 0;
+  padding: 16px 12px;
+  color: var(--dtb-fg-faint);
+}
+
+.dtb-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.dtb-td--num {
+  text-align: end;
+}
+.dtb-td--grow {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dtb-td-s {
+  padding-block: 2px;
+  white-space: nowrap;
+}
+.dtb-src {
+  font-size: 10px;
+  text-transform: uppercase;
+}
+.dtb-w-32 {
+  width: 32px;
+}
+.dtb-w-40 {
+  width: 40px;
+}
+.dtb-w-48 {
+  width: 48px;
+}
+.dtb-w-72 {
+  width: 72px;
+}
+
+.dtb-badge {
+  margin-inline-end: 6px;
+}
+.dtb-aside {
+  margin-inline-start: 8px;
+  color: var(--dtb-fg-faint);
+}
+.dtb-tag {
+  margin-inline-start: 6px;
+  font-size: 10px;
+}
+
+/* ---------- suggestions ---------- */
+
+.dtb-tab__count {
+  margin-inline-start: 6px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--dtb-warn);
+  color: var(--dtb-bg);
+  font-size: 10px;
+  font-weight: 700;
+}
+.dtb-api__controls.dtb-tone-dim {
+  margin: 0;
+}
+.dtb-api__list .dtb-suggestion {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dtb-border);
+}
+.dtb-suggestion__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.dtb-suggestion__head .dtb-tag {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+.dtb-api__list .dtb-suggestion__requests {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.dtb-suggestion__fix {
+  margin: 0;
+  color: var(--dtb-fg);
+}
+.dtb-code {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.08);
+  color: var(--dtb-fg-strong);
+  font: inherit;
+}
+
+/* ---------- route map ---------- */
+
+.dtb-api__list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dtb-route {
+  border-bottom: 1px solid rgb(255 255 255 / 0.05);
+}
+.dtb-route__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 12px;
+}
+.dtb-route__head:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+.dtb-route__head--current {
+  background: rgb(255 255 255 / 0.1);
+}
+.dtb-route__expand {
+  width: 12px;
+  color: var(--dtb-fg-faint);
+}
+.dtb-route__name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dtb-route__link:hover {
+  color: #6ee7b7;
+  text-decoration: underline;
+}
+.dtb-route__body {
+  padding: 0 12px 6px 44px;
+  background: rgb(255 255 255 / 0.02);
+}
+.dtb-route__path {
+  padding-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-devtools-bar] *:not(:where(.dtb-slots *)) {
+    transition: none !important;
+  }
+}
+
+@media print {
+  [data-devtools-bar] {
+    display: none !important;
+  }
+}
+
+/* ---------- phones (after the base rules, so it wins) ---------- */
+
+/* The panel becomes a sheet along the bottom of the screen, whatever the
+   corner, and covers the launcher (its header has the close button). Under
+   `next dev` it starts above Next's "N" badge, which would sit on top of it. */
+@media (max-width: 479px) {
+  [data-devtools-bar] > .dtb-panel,
+  [data-devtools-bar] > .dtb-panel[data-page='api'] {
+    position: fixed;
+    inset: auto 8px calc(8px + var(--dtb-next-indicator) * 6 / 5);
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: 70vh;
+  }
+  .dtb-panel[data-page='api'] .dtb-api {
+    max-height: calc(70vh - 46px);
+  }
+}

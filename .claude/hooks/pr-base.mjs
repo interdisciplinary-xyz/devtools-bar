@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // PreToolUse (Bash), wired project-wide in .claude/settings.json: denies `gh pr create` and
 // `gh pr edit --base` when the base breaks the branch flow (tools/harness/pr-base.mjs), so a
-// scope branch cannot be opened against main again. The `pr-base` GitHub check enforces the same
+// scope branch cannot be opened against main again. The `pr-base` commit status (`pnpm qa`) enforces the same
 // rule for PRs made anywhere else. Any other command passes untouched.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-import { shellCommands } from '../../tools/harness/shell-words.mjs';
 import { prBaseProblem } from '../../tools/harness/pr-base.mjs';
+import { shellCommands } from '../../tools/harness/shell-words.mjs';
 
 const payload = JSON.parse(readFileSync(0, 'utf8') || '{}');
 const line = payload.tool_input?.command ?? '';

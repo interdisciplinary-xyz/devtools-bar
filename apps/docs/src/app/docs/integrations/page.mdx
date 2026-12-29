@@ -1,0 +1,114 @@
+export const metadata = { title: 'Stack integrations' };
+
+# Stack integrations
+
+The package has one integration point for each layer of the stack. Every one of them is optional:
+the bar works with nothing but the [quick start](/docs/quick-start/).
+
+## Next.js
+
+`<DevtoolsBarGate>` (from `@interdisciplinary/devtools-bar/next`) is a server component that renders
+its children only when the [gate](/docs/safety/) says yes. It takes the gate’s options as props:
+
+```tsx
+<DevtoolsBarGate mode='dev-or-local-host' extraLocalHostnames={['myapp.local']}>
+  <DevtoolsBarLazy appId='myapp' links={links} />
+</DevtoolsBarGate>
+```
+
+Installed from npm, the package is compiled JavaScript and needs no Next config. Installed from its
+git tag, which ships TypeScript source, let Next compile it:
+
+```js title="next.config.mjs"
+import { withDevtoolsBar } from '@interdisciplinary/devtools-bar/next/config';
+
+export default withDevtoolsBar({
+  // your config
+});
+```
+
+## Payload CMS
+
+Payload’s `/admin` renders its own `<html>`, so no layout of the app reaches it. The plugin mounts
+the bar there through `admin.components.header`, behind the same gate:
+
+```ts title="payload.config.ts"
+import { devtoolsBarPlugin } from '@interdisciplinary/devtools-bar/payload';
+
+export default buildConfig({
+  // …
+  plugins: [
+    devtoolsBarPlugin({
+      appId: 'myapp',
+      storagePrefix: 'myapp_',
+      links: [{ label: 'Design system', href: '/design-system' }],
+    }),
+  ],
+});
+```
+
+Then regenerate the import map once: `payload generate:importmap`.
+
+The bar in `/admin` links to the admin and, when GraphQL is on, to Payload’s GraphQL playground
+(`devOnly`, since Payload serves it only in development by default). It records GraphQL requests to
+your configured `routes.api` + `routes.graphQL`.
+
+| Option | For |
+| --- | --- |
+| `appId`, `storagePrefix`, `features`, `defaultCorner`, `zIndex` | As on `<DevtoolsBar>` |
+| `links` | Added after the Payload links |
+| `replaceLinks` | Use only `links` |
+| `gate` | The gate’s options, e.g. `{ mode: 'dev-or-local-host' }` |
+| `component` | Mount your own component instead (a Payload component path) |
+| `enabled` | `false` adds nothing |
+
+The plugin never imports `payload`: an app without Payload doesn’t need it installed. In the app’s
+own layout, `payloadDevtoolsLinks(config)` and `payloadDevtoolsGraphql(config)` give the same
+links and GraphQL endpoint.
+
+## Tailwind CSS
+
+The bar ships its own scoped CSS and never uses your utilities or preflight. The Tailwind
+integration only feeds it your theme.
+
+**Tailwind v4.** Import the mapping after Tailwind. It reads `--font-mono` and any of
+`--color-devtools-accent`, `-bg`, `-fg`, `-fg-strong` and `-border`:
+
+```css title="globals.css"
+@import 'tailwindcss';
+@import '@interdisciplinary/devtools-bar/tailwind.css';
+
+@theme {
+  --color-devtools-accent: var(--color-violet-400);
+}
+```
+
+**Tailwind v3.** Add the plugin. It reads `fontFamily.mono` and `colors.devtools.{accent, bg, fg,
+fgStrong, border}`:
+
+```js title="tailwind.config.js"
+import devtoolsBar from '@interdisciplinary/devtools-bar/tailwind';
+
+export default { plugins: [devtoolsBar] };
+```
+
+Without Tailwind, set the `--dtb-*` variables on `[data-devtools-bar]` yourself. Your rules always
+win over the bar’s defaults, whatever order the stylesheets load in.
+
+## GraphQL
+
+Requests to any path ending in `/graphql` are recorded per operation (name, type, depth, hashes of
+the query and variables) and get [GraphQL-specific suggestions](/docs/requests/). For another
+endpoint, name it:
+
+```tsx
+<DevtoolsBar graphql={{ endpoints: ['/api/gql', /^\/v\d+\/query$/] }} … />
+```
+
+A string matches the path exactly; a regular expression is tested against it.
+
+## TypeScript and React
+
+The package is written in TypeScript and ships declarations for every entry point. Its React
+components are client components (`'use client'`), and everything under `./next` and
+`./payload/admin` is server-side.

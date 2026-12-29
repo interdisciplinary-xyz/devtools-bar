@@ -18,7 +18,7 @@ It's the rulebook, and this prompt only adds how you behave.
   (`git push origin origin/main:refs/heads/release/vX.Y.Z`). Cut `scope/vX.Y.Z` from `origin/main`,
   pin both `package.json` files in its first commit, and push the scope.
 - **PRs:** titled `devtools-bar - <branch>`, merge commits, scope → release as a draft. The body has
-  the change list, the `pnpm gate` result with its SHA, and the screenshots rule (Hard rule 11).
+  the change list, the `pnpm qa` result with its SHA (the PR's `local-qa` status), and the screenshots rule (Hard rule 11).
 - **Never** push to, merge into or tag `main` or `release/*`, never force-push, and never pass
   `--no-verify`. When Michał has to act, end with the exact commands for him to run.
 - Report the gate honestly. A red or stale run is reported as red or stale.
