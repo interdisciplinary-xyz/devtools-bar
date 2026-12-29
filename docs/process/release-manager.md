@@ -121,4 +121,4 @@ covers nothing.
 The app adds `@interdisciplinary/devtools-bar` at the tag
 (`github:interdisciplinary-xyz/devtools-bar#vX.Y.Z&path:/packages/devtools-bar`, per ADR 0001 D4).
 It does this on a feature branch of **its own** current `scope/vX.Y.Z`, following its own copy of
-this flow (the `devbar-integrate` skill).
+this flow.

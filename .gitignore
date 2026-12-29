@@ -9,3 +9,11 @@ tools/out
 *.tsbuildinfo
 test-results
 next-env.d.ts
+
+# Local to each maintainer: the consumer apps on this machine and the tooling that integrates them
+tools/apps.json
+docs/inventory.md
+.claude/agents/devbar-integrator.md
+.claude/agents/devbar-parity-auditor.md
+.claude/skills/devbar-integrate/
+.claude/skills/devbar-inventory/

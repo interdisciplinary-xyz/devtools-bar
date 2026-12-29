@@ -239,13 +239,13 @@ runs its own copy as `pnpm check:dev-toolbar-prod`. The full matrix and its test
 The repo holds the package and a playground app that mounts it with every feature, with a
 **Profile** switch in the panel for youdesc's, respect.click's and empatalk's configuration.
 
-| Path                     | Holds                                                                                                   |
-| ------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `packages/devtools-bar/` | The package.                                                                                            |
-| `apps/playground/`       | A Next app on <http://localhost:3100> with the node half; its home page lists every feature.            |
-| `tools/`                 | `check-not-shipped.mjs` (the leak check), `inventory.mjs`, `apps.json` (the three apps' paths).         |
-| `docs/`                  | ADRs, plans, the inventory of the old bars, the release flow.                                           |
-| `.claude/`               | Agents and skills for building it. Agents start from [`CLAUDE.md`](./CLAUDE.md) and `/devbar-workflow`. |
+| Path                     | Holds                                                                                                                |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `packages/devtools-bar/` | The package.                                                                                                         |
+| `apps/playground/`       | A Next app on <http://localhost:3100> with the node half; its home page lists every feature.                         |
+| `tools/`                 | `check-not-shipped.mjs` (the leak check), `inventory.mjs`, `apps.example.json` (copy to the gitignored `apps.json`). |
+| `docs/`                  | ADRs, plans, the inventory of the old bars, the release flow.                                                        |
+| `.claude/`               | Agents and skills for building it. Agents start from [`CLAUDE.md`](./CLAUDE.md) and `/devbar-workflow`.              |
 
 ```bash
 pnpm install
@@ -268,7 +268,6 @@ branch-flow rules; it is also the pre-push hook. Work lands on `feat/*` branches
 | [ADR 0001: foundations](./docs/decisions/0001-foundations.md)               | One package, the gate, distribution by git tag.                        |
 | [ADR 0002: floating launcher](./docs/decisions/0002-floating-launcher.md)   | Why a launcher and a panel replaced the bottom bar; the API page tabs. |
 | [ADR 0003: GraphQL data layer](./docs/decisions/0003-graphql-data-layer.md) | GraphQL across the stack, and what the devtools record of it.          |
-| [Inventory](./docs/inventory.md)                                            | What each app's old bar did, feature by feature.                       |
 | [Release flow](./docs/process/release-manager.md)                           | Branches, PR titles, who merges and tags.                              |
 
 ---

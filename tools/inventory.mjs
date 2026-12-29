@@ -15,11 +15,11 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, relative } from 'node:path';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const { apps } = JSON.parse(readFileSync(join(here, 'apps.json'), 'utf8'));
+import { loadApps } from './load-apps.mjs';
+
+const apps = loadApps();
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

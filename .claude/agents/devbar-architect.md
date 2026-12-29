@@ -17,8 +17,8 @@ the integrator's.
 ## Load first
 
 - The `devbar-contract` skill, which is the current contract. You are the one who changes it.
-- `docs/inventory.md`. If it is older than the last change in any consumer repo, run the
-  `devbar-inventory` skill to refresh it.
+- The inventory of the consumer apps' old bars: `node tools/inventory.mjs` (needs the local
+  `tools/apps.json`; the `devbar-inventory` skill, where present, explains it).
 - `docs/decisions/*.md`, so you don't re-open a decision that is already accepted.
 
 ## What you produce

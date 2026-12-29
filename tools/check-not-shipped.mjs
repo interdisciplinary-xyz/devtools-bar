@@ -8,7 +8,7 @@
  * the bar contains.
  *
  *   node tools/check-not-shipped.mjs --app respect.click
- *   node tools/check-not-shipped.mjs --dir ~/Code/empatalk-app/apps/web/.next
+ *   node tools/check-not-shipped.mjs --dir ../my-app/.next
  *   node tools/check-not-shipped.mjs --app youdesc --marker "Brand voice"
  *
  * Markers: the shared defaults below, plus `packages/devtools-bar/markers.json`
@@ -30,6 +30,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { loadApps } from './load-apps.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -57,7 +59,7 @@ markers = [...new Set(markers)];
 let nextDir = flag('--dir');
 const appName = flag('--app');
 if (!nextDir && appName) {
-  const { apps } = JSON.parse(readFileSync(join(here, 'apps.json'), 'utf8'));
+  const apps = loadApps();
   const app = apps[appName];
   if (!app) {
     console.error(
