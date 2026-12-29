@@ -28,22 +28,25 @@ and `src/next/gate.ts` (the gate). This page summarises them. Change both togeth
 
 ```ts
 type DevtoolsBarProps = {
-  appId: string;                      // shown in the info row
+  appId: string;                      // the panel's title
   brandLabel?: string;
   links: { label; href; devOnly?; newTab? }[];   // devOnly: hidden outside `next dev`
-  storagePrefix?: string;             // default 'dev_' → `<prefix>dev_toolbar_collapsed`, …
-  legacyFoldKeys?: { key; foldedValue }[];  // read once, migrated, removed
+  storagePrefix?: string;             // default 'dev_' → `<prefix>dev_toolbar_corner`, …
   user?: { email?; plan?; role? } | null;   // omit to hide the readout
   locale?: string; locales?: string[]; defaultLocale?: string;
   switches?: { id; label; value; options[]; onChange }[];
   slots?: { status?: ReactNode; locale?: ReactNode; end?: ReactNode };
-  features?: { viewport?; pathname?; user?; requestLogger?; routeMap? };  // logger default: NODE_ENV==='development'
+  features?: {
+    viewport?; pathname?; user?;
+    requestLogger?;                   // the API page; default NODE_ENV==='development'
+    serverRequestLog?;                // poll /__dev/request-log; off without a custom server.js
+    routeMap?; launcherOffset?;       // launcherOffset: extra px from the corner
+  };
   breakpoints?: Record<string, number>;     // default Tailwind's sm..2xl
   shell?: 'site' | 'app' | 'admin';
-  insetStart?: string;                // CSS length so `dev` lines up with the content edge
-  spacer?: boolean;                   // default true
-  zIndex?: number;                    // default 9998
-  reserveNextIndicator?: boolean;     // default true under `next dev`: room for Next's "N" badge
+  defaultCorner?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';  // default bottom-right
+  zIndex?: number;                    // default 9998, launcher and panel
+  reserveNextIndicator?: boolean;     // default true under `next dev`: bottom-left sits above Next's "N"
 };
 ```
 
@@ -76,36 +79,31 @@ Legacy keys to migrate: youdesc `yt-manager:dev-bar-folded` (`'folded'|'open'`),
 
 ## Public DOM hooks (stable, for host CSS)
 
-- `[data-devtools-bar]`: the root `<nav>`. Theme it via `--dtb-*` variables.
-- `[data-devtools-bar][data-open='true'|'false']`: open or folded.
+- `[data-devtools-bar]`: the root, a fixed box in one corner holding the launcher and the panel. Theme it via
+  `--dtb-*` variables. It takes no layout: nothing on the page moves (ADR 0002).
+- `[data-devtools-bar][data-corner='top-left'|'top-right'|'bottom-left'|'bottom-right']`: where it is.
+- `[data-devtools-bar][data-open='true'|'false']`: panel open or closed.
 - `[data-devtools-bar][data-shell='site'|'app'|'admin']`: the `shell` prop, for host CSS and tests only (the bar
   doesn't style by it).
-- `[data-devtools-bar][data-rows='1'|'2']`: height is `44px × 1`, or `44px + 36px` with the API logger row.
-  Hosts lift their own fixed-bottom UI with `html:has([data-devtools-bar][data-rows='2'])`.
-- `[data-devtools-bar-spacer]`: the in-flow spacer (`spacer={false}` to manage clearance yourself, e.g. in Payload admin).
-- Heights: `--dtb-row-height` (44px) and `--dtb-logger-height` (36px) are read with those fallbacks by the bar
-  **and** its spacer (a sibling of the bar). Override them on `:root` or another common ancestor, not on
-  `[data-devtools-bar]`, or the spacer won't follow.
-- Slot content is the host's. It inherits the bar's font and colour, but no package reset, focus or
-  box-sizing rule touches it. Slots never scroll (drop-up menus work). When they would leave the links less
-  than one link wide, they move into a tray above the bar's end edge, opened by a "More developer tools"
-  button (`aria-expanded`, Escape closes it).
+- Slot content is the host's, shown in the panel's menu. It inherits the bar's font and colour, but no package
+  reset, focus or box-sizing rule touches it. Slots never scroll (drop-up menus work).
 - Class names starting with `dtb-` are **internal**. Don't target them from an app.
 
 ## Test ids (stable)
 
-`devtools-bar` (root), `devtools-bar-toggle`, `devtools-bar-link-<slug>`, `devtools-bar-switch-<id>`. The old ids `dev-bar` and
+`devtools-bar` (root), `devtools-bar-toggle` (the launcher), `devtools-bar-panel`, `devtools-bar-link-<slug>` and
+`devtools-bar-switch-<id>` (inside the panel's pages: open it first). The old ids `dev-bar` and
 `dev-bar-toggle` are used only by respect.click's unit specs (`dev-bar.spec.tsx`), not by e2e. Migrate the specs and drop the old ids, with no aliasing.
 
 ## a11y (all required)
 
-- Root is a `<nav aria-label="Developer tools">` with `data-devtools-bar`
-- Toggle is a `<button aria-expanded>` named by its visible text `dev`. No `aria-controls`, because the
-  content unmounts when folded.
-- Targets are the full 44px bar height. `focus-visible` outline. Link labels aren't translated.
-- An in-flow spacer or body clearance, so the fixed bar never hides the page's last row
-- Respects `prefers-reduced-motion`. No content shift on fold.
-- Folding with the end "Fold developer tools" button moves focus to the `dev` toggle (the button unmounts).
+- The launcher is a `<button aria-expanded aria-controls>` named "Developer tools" (plus ", N failed requests");
+  its badge is `aria-hidden`. Alt + arrow keys move it a corner over; a drag under 4px is still a click.
+- The panel is a non-modal `role="dialog"`. Focus goes to the first menu row on open, to "Back to menu" on a
+  drill-in page, and back to the row on return. Esc goes back a page, then closes onto the launcher. A press
+  outside closes it without moving focus.
+- `focus-visible` outline. Link labels aren't translated. Respects `prefers-reduced-motion`.
+- Below 480px the panel is a sheet along the bottom (above Next's badge under `next dev`).
 
 ## Not in the package
 

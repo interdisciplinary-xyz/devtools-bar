@@ -30,7 +30,6 @@ export type DevtoolsBarWithAppProps = {
   stage: string;
   locale: string;
   shell: DevtoolsBarShell;
-  insetStart?: string;
   localeSlot: ReactNode;
   statusSlot: ReactNode;
 };
@@ -50,7 +49,6 @@ export const DevtoolsBarWithApp = ({
   stage,
   locale,
   shell,
-  insetStart,
   localeSlot,
   statusSlot,
 }: DevtoolsBarWithAppProps) => {
@@ -111,7 +109,6 @@ export const DevtoolsBarWithApp = ({
       brandLabel={profile.brandLabel}
       links={profile.links}
       storagePrefix={profile.storagePrefix}
-      legacyFoldKeys={profile.legacyFoldKeys}
       user={FAKE_USERS[userId]}
       locale={locale}
       locales={LOCALES}
@@ -120,7 +117,6 @@ export const DevtoolsBarWithApp = ({
       slots={{ locale: localeSlot, status: statusSlot }}
       features={profile.features}
       shell={shell}
-      insetStart={insetStart}
     />
   );
 };

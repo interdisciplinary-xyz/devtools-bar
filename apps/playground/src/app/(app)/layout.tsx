@@ -4,8 +4,7 @@ import type { ReactNode } from 'react';
 import { DevtoolsBarMount } from '@/devtools/mount';
 
 /**
- * The gated app shell with a sidebar (youdesc `/app`). The bar is inset so
- * `dev` lines up with the content edge, not the sidebar (`insetStart`).
+ * The gated app shell with a sidebar (youdesc `/app`).
  */
 export default function AppShellLayout({ children }: { children: ReactNode }) {
   return (
@@ -18,7 +17,7 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
         <Link href='/app/settings'>Settings</Link>
       </aside>
       <main className='pg-main'>{children}</main>
-      <DevtoolsBarMount shell='app' insetStart='252px' />
+      <DevtoolsBarMount shell='app' />
     </div>
   );
 }

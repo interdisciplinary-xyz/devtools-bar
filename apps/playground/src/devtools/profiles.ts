@@ -1,7 +1,6 @@
 import type { DevtoolsBarGateOptions } from '@interdisciplinary/devtools-bar/next';
 import type {
   DevtoolsBarFeatures,
-  DevtoolsBarLegacyFoldKey,
   DevtoolsBarLink,
 } from '@interdisciplinary/devtools-bar/react';
 
@@ -17,7 +16,6 @@ export type Profile = {
   description: string;
   links: DevtoolsBarLink[];
   storagePrefix: string;
-  legacyFoldKeys: DevtoolsBarLegacyFoldKey[];
   gate: DevtoolsBarGateOptions;
   features: DevtoolsBarFeatures;
   /**
@@ -45,7 +43,6 @@ export const PROFILES: Record<ProfileId, Profile> = {
       { href: '/api/health', label: 'Health', newTab: true },
     ],
     storagePrefix: 'playground_',
-    legacyFoldKeys: [],
     gate: {
       mode: 'dev-or-local-host',
       localClient: 'header',
@@ -67,13 +64,13 @@ export const PROFILES: Record<ProfileId, Profile> = {
       { href: '/test-check', label: 'Test check' },
     ],
     storagePrefix: 'youdesc_',
-    legacyFoldKeys: [{ key: 'yt-manager:dev-bar-folded', foldedValue: 'folded' }],
     gate: {
       mode: 'dev-or-local-host',
       localClient: 'host',
       extraLocalHostnames: ['youdesc.local'],
     },
-    features: {},
+    // No custom server.js in youdesc: no server log, and no route map (adapter).
+    features: { routeMap: false, serverRequestLog: false },
     slots: { locale: 'inline', status: 'wide' },
     switches: { releaseStage: false, user: true },
   },
@@ -89,13 +86,12 @@ export const PROFILES: Record<ProfileId, Profile> = {
       { href: '/api/dev/email-preview', label: 'Emails', devOnly: true },
     ],
     storagePrefix: 'respect_',
-    legacyFoldKeys: [{ key: 'dev-bar', foldedValue: 'folded' }],
     gate: {
       mode: 'dev-or-local-host',
       localClient: 'host',
       legacyOptOutCookies: ['dev-bar'],
     },
-    features: {},
+    features: { serverRequestLog: false }, // plain `next dev`, no server.js
     slots: { locale: false, status: false },
     switches: { releaseStage: false, user: true },
   },
@@ -112,7 +108,6 @@ export const PROFILES: Record<ProfileId, Profile> = {
     ],
     // Keeps the pre-package keys (`empatalk_dev_toolbar_collapsed`, …).
     storagePrefix: 'empatalk_',
-    legacyFoldKeys: [],
     gate: { mode: 'dev-only', localClient: 'header' },
     features: {},
     slots: { locale: 'drop-up', status: false },

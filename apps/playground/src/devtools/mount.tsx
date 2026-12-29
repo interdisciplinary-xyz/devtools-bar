@@ -16,10 +16,8 @@ import { readPlaygroundState } from './state';
  */
 export async function DevtoolsBarMount({
   shell,
-  insetStart,
 }: {
   shell: DevtoolsBarShell;
-  insetStart?: string;
 }) {
   const state = await readPlaygroundState();
   const gate = await explainDevtoolsBarGate({
@@ -36,7 +34,6 @@ export async function DevtoolsBarMount({
       stage={state.stage}
       locale={state.locale}
       shell={shell}
-      insetStart={insetStart}
       // Server components, pre-rendered and slotted in (youdesc pattern).
       localeSlot={
         state.profile.slots.locale === 'drop-up' ? (
