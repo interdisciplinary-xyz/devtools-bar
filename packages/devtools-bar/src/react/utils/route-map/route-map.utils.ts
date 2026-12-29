@@ -1,9 +1,12 @@
 import type { RequestLogEntry } from '../request-log/request-log.constants';
+import { requestKey } from '../request-log/request-key';
 import { normalizeRoutePath } from '../route-inventory';
 import { longestRequestChain } from '../request-suggestions/request-suggestions';
 import {
+  ROUTE_MAP_GRAPHQL_VARIANTS,
   ROUTE_MAP_VERSION,
   type RouteMap,
+  type RouteMapGraphql,
   type RouteMapPath,
   type RouteMapRequest,
 } from './route-map.constants';
@@ -90,13 +93,18 @@ export function withRequests(
   let paths = map.paths;
 
   for (const entry of entries) {
-    if (entry.status === 'pending' || !isPagePath(entry.page) || recordedIds.has(entry.id)) {
+    if (
+      entry.status === 'pending' ||
+      entry.measuring ||
+      !isPagePath(entry.page) ||
+      recordedIds.has(entry.id)
+    ) {
       continue;
     }
     consumed.push(entry.id);
     const path = resolveRoutePath(map, entry.page);
     const current = paths[path] ?? emptyPath(path, now);
-    const key = `${entry.source} ${entry.method} ${entry.url}`;
+    const key = requestKey(entry);
     const previous = current.requests[key];
     const maxOf = (a: number | null | undefined, b: number | null) =>
       a == null ? b : b == null ? a : Math.max(a, b);
@@ -117,6 +125,9 @@ export function withRequests(
             lastStatus: entry.status,
             sizeBytes: maxOf(previous?.sizeBytes, entry.sizeBytes),
             maxDurationMs: maxOf(previous?.maxDurationMs, entry.durationMs),
+            ...(entry.graphql
+              ? { graphql: mergeGraphql(previous?.graphql, entry.graphql, entry.graphqlErrors) }
+              : {}),
           },
         },
       },
@@ -125,6 +136,28 @@ export function withRequests(
 
   return consumed.length ? { map: { ...map, paths }, consumed } : { map, consumed };
 }
+
+/** The operation's record, with this entry's variables and errors folded in. */
+const mergeGraphql = (
+  previous: RouteMapGraphql | undefined,
+  operation: NonNullable<RequestLogEntry['graphql']>,
+  errors: number | undefined
+): RouteMapGraphql => {
+  const variants = previous?.variants ?? [];
+  return {
+    name: operation.name,
+    type: operation.type,
+    depth: Math.max(previous?.depth ?? 0, operation.depth),
+    introspection: operation.introspection,
+    excerpt: operation.excerpt,
+    queryHash: operation.queryHash,
+    variants:
+      variants.includes(operation.variablesHash) || variants.length >= ROUTE_MAP_GRAPHQL_VARIANTS
+        ? variants
+        : [...variants, operation.variablesHash],
+    maxErrors: Math.max(previous?.maxErrors ?? 0, errors ?? 0),
+  };
+};
 
 const maxOrNull = (a: number | null, b: number | null) =>
   a === null ? b : b === null ? a : Math.max(a, b);
@@ -142,6 +175,18 @@ const mergeRequests = (
           count: existing.count + request.count,
           sizeBytes: maxOrNull(existing.sizeBytes, request.sizeBytes),
           maxDurationMs: maxOrNull(existing.maxDurationMs, request.maxDurationMs),
+          ...(existing.graphql && request.graphql
+            ? {
+                graphql: {
+                  ...request.graphql,
+                  depth: Math.max(existing.graphql.depth, request.graphql.depth),
+                  variants: [
+                    ...new Set([...existing.graphql.variants, ...request.graphql.variants]),
+                  ].slice(0, ROUTE_MAP_GRAPHQL_VARIANTS),
+                  maxErrors: Math.max(existing.graphql.maxErrors, request.graphql.maxErrors),
+                },
+              }
+            : {}),
         }
       : request;
   }

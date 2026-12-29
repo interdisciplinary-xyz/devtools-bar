@@ -182,3 +182,83 @@ describe('longestRequestChain', () => {
     expect(withLongestChains(map, shorter)).toBe(map);
   });
 });
+
+const graphqlRequest = (
+  name: string | null,
+  overrides: Partial<NonNullable<RouteMapRequest['graphql']>> = {},
+  request: Partial<RouteMapRequest> = {},
+): RouteMapRequest => ({
+  key: `browser POST /api/graphql query ${name ?? '#abc'}`,
+  source: 'browser',
+  method: 'POST',
+  url: '/api/graphql',
+  via: null,
+  count: 1,
+  lastStatus: 200,
+  sizeBytes: 1_000,
+  maxDurationMs: 50,
+  ...request,
+  graphql: {
+    name,
+    type: 'query',
+    depth: 3,
+    introspection: false,
+    excerpt: '{ me { id } }',
+    queryHash: 'abc',
+    variants: ['v1'],
+    maxErrors: 0,
+    ...overrides,
+  },
+});
+
+describe('suggestRequestImprovements on GraphQL', () => {
+  it('flags errors inside a 200, per-item calls, deep selections, unnamed and introspection', () => {
+    const map = run('/blog', 1, [
+      graphqlRequest('Header', { maxErrors: 2 }),
+      graphqlRequest(
+        'Post',
+        { variants: ['a', 'b', 'c'] },
+        { key: 'browser POST /api/graphql query Post', count: 3 },
+      ),
+      graphqlRequest('Tree', { depth: 7 }, { key: 'browser POST /api/graphql query Tree' }),
+      graphqlRequest(null),
+      graphqlRequest(
+        'IntrospectionQuery',
+        { introspection: true },
+        { key: 'browser POST /api/graphql query IntrospectionQuery' },
+      ),
+    ]);
+    const found = suggestRequestImprovements(map);
+    expect(found.map((s) => `${s.severity} ${s.rule}`)).toEqual([
+      'high failing',
+      'medium n-plus-one',
+      'medium merge',
+      'medium deep',
+      'medium unnamed',
+      'medium introspection',
+    ]);
+    expect(found[0]).toMatchObject({
+      finding: '2 GraphQL errors in a 200 response',
+      requests: ['POST /api/graphql query Header'],
+    });
+    // Per-item, not a duplicate: the same query with different variables.
+    expect(found.some((s) => s.rule === 'duplicate')).toBe(false);
+    expect(found.find((s) => s.rule === 'n-plus-one')!.fix).toMatch(
+      /where: \{ id: \{ in: \$ids \} \}/,
+    );
+    expect(found.find((s) => s.rule === 'unnamed')!.requests).toContain('{ me { id } }');
+  });
+
+  it('calls the same operation with the same variables twice a duplicate, with a GraphQL fix', () => {
+    const [suggestion] = suggestRequestImprovements(
+      run('/', 1, [
+        graphqlRequest('Me', {}, { key: 'browser POST /api/graphql query Me', count: 2 }),
+      ]),
+    );
+    expect(suggestion).toMatchObject({
+      rule: 'duplicate',
+      requests: ['POST /api/graphql query Me'],
+    });
+    expect(suggestion!.fix).toMatch(/fragments/);
+  });
+});

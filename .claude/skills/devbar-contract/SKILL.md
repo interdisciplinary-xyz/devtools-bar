@@ -107,6 +107,11 @@ Legacy keys to migrate: youdesc `yt-manager:dev-bar-folded` (`'folded'|'open'`),
 - Below 480px the panel is a sheet along the bottom (above Next's badge under `next dev`).
 - The API requests page has two tabs, **Route map** (first, the default) and **Suggestions** (rules over the
   recorded run: failing, N+1, waterfall, duplicate, heavy, slow; `utils/request-suggestions`). No live tab.
+- GraphQL (ADR 0003 D3): requests to a path ending in `/graphql` record their operation (name, type, selection
+  depth, introspection, variables hash; `utils/graphql-operation`) and the `errors` count of the response.
+  The route map keys them per operation. Extra rules: errors in a 200, per-item calls (one operation, many
+  variable sets), merge (3+ separate queries on a route), deep selections, unnamed operations, introspection.
+  Browser requests only: the node half doesn't read bodies.
 
 ## Not in the package
 

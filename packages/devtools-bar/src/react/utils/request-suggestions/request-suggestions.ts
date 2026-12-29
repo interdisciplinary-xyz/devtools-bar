@@ -1,7 +1,11 @@
 import type { RequestLogEntry } from '../request-log';
+import { requestKey } from '../request-log/request-key';
 import type { RouteMap, RouteMapRequest } from '../route-map/route-map.constants';
 import {
   DUPLICATE_PER_VISIT,
+  GRAPHQL_DEPTH,
+  GRAPHQL_MERGE_OPERATIONS,
+  GRAPHQL_PER_ITEM_VARIANTS,
   HEAVY_BYTES,
   N_PLUS_ONE_URLS,
   REQUEST_SUGGESTION_RULES,
@@ -91,7 +95,7 @@ export function longestRequestChain(entries: readonly RequestLogEntry[]): string
     const chain: string[] = [];
     while (end >= 0) {
       const entry = timed[end]!;
-      chain.unshift(`${entry.source} ${entry.method} ${entry.url}`);
+      chain.unshift(requestKey(entry));
       end = previous[end]!;
     }
     if (chain.length > best.length) {
@@ -107,8 +111,8 @@ const severity = (
 ): RequestSuggestionSeverity | null =>
   value >= thresholds.high ? 'high' : value >= thresholds.medium ? 'medium' : null;
 
-const label = (request: Pick<RouteMapRequest, 'method' | 'url'>) =>
-  `${request.method} ${request.url}`;
+/** `METHOD url`, plus the operation for GraphQL (the key without its source). */
+const label = (request: Pick<RouteMapRequest, 'key'>) => request.key.split(' ').slice(1).join(' ');
 
 const formatKb = (bytes: number) =>
   bytes >= 1024 * 1024
@@ -122,6 +126,22 @@ const DUPLICATE_FIX = {
     'Make it once per page: share one request between the components that need it (a parent fetch, or one cache key in SWR / React Query), or load it on the server.',
   server:
     'Fetch it once per render: wrap the loader in React `cache()`, or pass the result down instead of fetching it again.',
+};
+
+const GRAPHQL_FIX = {
+  duplicate:
+    'Run it once per page: put its fields in the page’s query (or a shared parent’s) and pass them down as fragments, or let a client cache (urql, Apollo) answer the repeat.',
+  perItem:
+    'Ask for all of them in one operation: the collection’s list query with `where: { id: { in: $ids } }` instead of one query per item.',
+  merge:
+    'Fetch them in one operation: one GraphQL query can ask for several root fields. Colocate each component’s fields as a fragment and compose them into the page’s query.',
+  heavy:
+    'Select fewer fields and fewer nested relations (Payload resolves each level), and paginate lists with `limit` and `page`.',
+  deep: 'Each nested level is more resolver work and more payload. Stop at the fields the page renders, and load deep, rarely opened parts when they open.',
+  unnamed:
+    'Name it (`query PageHeader { … }`): logs, caches and this list can then tell it apart from the others.',
+  introspection:
+    'The page asks the server for its schema at runtime. Generate types and documents at build time (graphql-codegen) and keep introspection for tooling.',
 };
 
 const SLOW_FIX = {
@@ -151,6 +171,19 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
 
     for (const request of requests) {
       const status = request.lastStatus;
+      const graphql = request.graphql;
+      if (graphql && graphql.maxErrors > 0 && !(typeof status === 'number' && status >= 400)) {
+        add(
+          {
+            rule: 'failing',
+            severity: 'high',
+            finding: `${graphql.maxErrors} GraphQL ${graphql.maxErrors === 1 ? 'error' : 'errors'} in a ${status} response`,
+            requests: [label(request)],
+            fix: 'GraphQL reports errors inside a 200: read `errors` in the response. Fix the resolver or the access rule, or stop asking for the field.',
+          },
+          `${request.key} errors`,
+        );
+      }
       if (status === 'failed' || (typeof status === 'number' && status >= 400)) {
         add(
           {
@@ -166,8 +199,21 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
       if (isFrameworkRequest(request.url)) {
         continue;
       }
+      const perItem = graphql ? severity(graphql.variants.length, GRAPHQL_PER_ITEM_VARIANTS) : null;
+      if (perItem) {
+        add(
+          {
+            rule: 'n-plus-one',
+            severity: perItem,
+            finding: `${graphql!.variants.length}${graphql!.variants.length >= 10 ? '+' : ''} calls, each with different variables`,
+            requests: [label(request)],
+            fix: GRAPHQL_FIX.perItem,
+          },
+          request.key,
+        );
+      }
       const perVisit = request.count / visits;
-      const duplicate = severity(perVisit, DUPLICATE_PER_VISIT);
+      const duplicate = perItem ? null : severity(perVisit, DUPLICATE_PER_VISIT);
       if (duplicate) {
         add(
           {
@@ -175,10 +221,49 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
             severity: duplicate,
             finding: `${Number.isInteger(perVisit) ? perVisit : perVisit.toFixed(1)} calls per visit`,
             requests: [label(request)],
-            fix: DUPLICATE_FIX[request.source],
+            fix: graphql ? GRAPHQL_FIX.duplicate : DUPLICATE_FIX[request.source],
           },
           request.key,
         );
+      }
+      if (graphql) {
+        const deep = severity(graphql.depth, GRAPHQL_DEPTH);
+        if (deep) {
+          add(
+            {
+              rule: 'deep',
+              severity: deep,
+              finding: `selection ${graphql.depth} levels deep`,
+              requests: [label(request)],
+              fix: GRAPHQL_FIX.deep,
+            },
+            request.key,
+          );
+        }
+        if (graphql.name === null) {
+          add(
+            {
+              rule: 'unnamed',
+              severity: 'medium',
+              finding: 'anonymous operation',
+              requests: [label(request), graphql.excerpt],
+              fix: GRAPHQL_FIX.unnamed,
+            },
+            request.key,
+          );
+        }
+        if (graphql.introspection) {
+          add(
+            {
+              rule: 'introspection',
+              severity: 'medium',
+              finding: 'introspection query at runtime',
+              requests: [label(request)],
+              fix: GRAPHQL_FIX.introspection,
+            },
+            request.key,
+          );
+        }
       }
       const heavy = request.sizeBytes === null ? null : severity(request.sizeBytes, HEAVY_BYTES);
       if (heavy) {
@@ -188,7 +273,9 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
             severity: heavy,
             finding: formatKb(request.sizeBytes!),
             requests: [label(request)],
-            fix: 'Ask for less: Payload `select` and a lower `depth`, `limit` with pagination, or a smaller response from the route.',
+            fix: graphql
+              ? GRAPHQL_FIX.heavy
+              : 'Ask for less: Payload `select` and a lower `depth`, `limit` with pagination, or a smaller response from the route.',
           },
           request.key,
         );
@@ -210,7 +297,7 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
 
     const series = new Map<string, RouteMapRequest[]>();
     for (const request of requests) {
-      if (isFrameworkRequest(request.url)) {
+      if (isFrameworkRequest(request.url) || request.graphql) {
         continue;
       }
       const template = `${request.source} ${request.method} ${urlTemplate(request.url)}`;
@@ -233,6 +320,23 @@ export function suggestRequestImprovements(map: RouteMap): RequestSuggestion[] {
           template,
         );
       }
+    }
+
+    const queries = requests.filter(
+      (request) => request.graphql?.type === 'query' && request.source === 'browser',
+    );
+    const merge = severity(queries.length, GRAPHQL_MERGE_OPERATIONS);
+    if (merge) {
+      add(
+        {
+          rule: 'merge',
+          severity: merge,
+          finding: `${queries.length} separate GraphQL queries`,
+          requests: queries.map(label),
+          fix: GRAPHQL_FIX.merge,
+        },
+        'graphql queries',
+      );
     }
 
     const chain = route.longestChain ?? [];

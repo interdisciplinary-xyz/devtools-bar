@@ -151,3 +151,59 @@ describe('route map redirects', () => {
     });
   });
 });
+
+describe('withRequests on GraphQL and unsettled entries', () => {
+  const base = {
+    source: 'browser' as const,
+    method: 'POST',
+    url: '/api/graphql',
+    page: '/blog',
+    via: null,
+    status: 200 as const,
+    startedAt: 0,
+    durationMs: 10,
+    sizeBytes: 500,
+  };
+  const op = (name: string, variablesHash: string) => ({
+    name,
+    type: 'query' as const,
+    depth: 2,
+    introspection: false,
+    variablesHash,
+    queryHash: name,
+    excerpt: name,
+    batch: 1,
+  });
+
+  it('keeps one request per operation, with its variable sets and errors', () => {
+    const { map } = withRequests(
+      createRouteMap(0),
+      [
+        { ...base, id: 'b1', graphql: op('Post', 'a') },
+        { ...base, id: 'b2', graphql: op('Post', 'b'), graphqlErrors: 1 },
+        { ...base, id: 'b3', graphql: op('Header', 'a') },
+      ],
+      new Set(),
+      0
+    );
+    const requests = map.paths['/blog']!.requests;
+    expect(Object.keys(requests).sort()).toEqual([
+      'browser POST /api/graphql query Header',
+      'browser POST /api/graphql query Post',
+    ]);
+    expect(requests['browser POST /api/graphql query Post']).toMatchObject({
+      count: 2,
+      graphql: { variants: ['a', 'b'], maxErrors: 1 },
+    });
+  });
+
+  it('waits for an entry whose body is still being measured', () => {
+    const { consumed } = withRequests(
+      createRouteMap(0),
+      [{ ...base, id: 'b1', sizeBytes: null, measuring: true }],
+      new Set(),
+      0
+    );
+    expect(consumed).toEqual([]);
+  });
+});

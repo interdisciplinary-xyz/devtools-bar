@@ -13,3 +13,4 @@ export type {
   RequestLogSource,
   RequestLogStatus,
 } from './request-log.constants';
+export { requestKey } from './request-key';

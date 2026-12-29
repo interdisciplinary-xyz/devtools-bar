@@ -203,6 +203,14 @@ export const RouteMapRow = ({
                               </span>
                             )}
                             <span title={request.url}>{request.url}</span>
+                            {request.graphql && (
+                              <span className='dtb-aside dtb-tone-info'>
+                                {request.graphql.type}{' '}
+                                {request.graphql.name ?? 'anonymous'}
+                                {request.graphql.maxErrors > 0 &&
+                                  ` · ${request.graphql.maxErrors} errors`}
+                              </span>
+                            )}
                             {request.via && request.via !== recorded.path && (
                               <span className='dtb-aside'>
                                 via {request.via}

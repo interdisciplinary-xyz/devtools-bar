@@ -1,4 +1,10 @@
 import { DEV_REQUEST_LOG_PATH } from '../../../protocol.js';
+import {
+  countGraphqlErrors,
+  type GraphqlOperation,
+  isGraphqlUrl,
+  parseGraphqlRequest,
+} from '../graphql-operation';
 import { isDevToolingEnabled } from '../is-dev-tooling-enabled';
 import { shouldLogRequest } from '../should-log-request';
 import {
@@ -54,19 +60,22 @@ const displayUrl = (url: URL) =>
 
 type Handle = { id: string; t0: number };
 
-const startEntry = (method: string, url: URL): Handle => {
+const startEntry = (method: string, url: URL, graphql?: GraphqlOperation | null): Handle => {
   const state = getState();
   const entry: RequestLogEntry = {
     id: `b${state.nextId++}`,
     source: 'browser',
     method: method.toUpperCase(),
-    url: displayUrl(url),
+    // A GraphQL GET carries the whole query in its search: the operation
+    // names the request instead.
+    url: graphql ? displayUrl(new URL(url.pathname, url)) : displayUrl(url),
     page: window.location.pathname,
     via: null,
     status: 'pending',
     startedAt: Date.now(),
     durationMs: null,
     sizeBytes: null,
+    ...(graphql ? { graphql } : {}),
   };
   setEntries(state, [...state.entries, entry]);
   return { id: entry.id, t0: performance.now() };
@@ -93,17 +102,48 @@ const finishEntry = (
  * Measure a fetch response body without consuming it: read a clone. Skipped
  * for event streams, whose clone would never finish.
  */
-const measureFetchBody = (id: string, response: Response) => {
+const measureFetchBody = (id: string, response: Response, graphql: boolean) => {
   if (response.headers.get('content-type')?.includes('text/event-stream')) {
     return;
   }
+  updateEntry(id, { measuring: true });
   response
     .clone()
     .arrayBuffer()
-    .then((body) => updateEntry(id, { sizeBytes: body.byteLength }))
+    .then((body) =>
+      updateEntry(id, {
+        sizeBytes: body.byteLength,
+        measuring: false,
+        ...(graphql ? { graphqlErrors: countGraphqlErrors(new TextDecoder().decode(body)) } : {}),
+      })
+    )
     .catch(() => {
       // Aborted / opaque — size stays unknown.
+      updateEntry(id, { measuring: false });
     });
+};
+
+/** The GraphQL operation a fetch sends, when its body is a string. */
+const fetchGraphql = (url: URL, init: RequestInit | undefined): GraphqlOperation | null => {
+  if (!isGraphqlUrl(url)) {
+    return null;
+  }
+  const body = init?.body;
+  return parseGraphqlRequest(typeof body === 'string' ? body : null, url);
+};
+
+const xhrResponseText = (xhr: XMLHttpRequest): string => {
+  try {
+    if (xhr.responseType === '' || xhr.responseType === 'text') {
+      return xhr.responseText;
+    }
+    if (xhr.responseType === 'json') {
+      return JSON.stringify(xhr.response);
+    }
+  } catch {
+    // Unreadable: no errors counted.
+  }
+  return '';
 };
 
 const measureXhrBody = (xhr: XMLHttpRequest): number | null => {
@@ -141,11 +181,23 @@ const patchFetch = (originalFetch: typeof window.fetch) => {
     }
     const method =
       init?.method ?? (input instanceof Request ? input.method : 'GET');
-    const handle = startEntry(method, url);
+    const graphql = fetchGraphql(url, init);
+    const handle = startEntry(method, url, graphql);
+    // A `Request` carries its body inside: read a copy, off the request's path.
+    if (!graphql && isGraphqlUrl(url) && input instanceof Request && !init?.body) {
+      input
+        .clone()
+        .text()
+        .then((body) => {
+          const operation = parseGraphqlRequest(body || null, url);
+          if (operation) updateEntry(handle.id, { graphql: operation });
+        })
+        .catch(() => {});
+    }
     try {
       const response = await originalFetch(input, init);
       finishEntry(handle, { status: response.status });
-      measureFetchBody(handle.id, response);
+      measureFetchBody(handle.id, response, isGraphqlUrl(url));
       return response;
     } catch (error) {
       finishEntry(handle, { status: 'failed' });
@@ -180,13 +232,17 @@ const patchXhr = () => {
   ) {
     const meta = pending.get(this);
     if (meta) {
-      const handle = startEntry(meta.method, meta.url);
+      const graphql = isGraphqlUrl(meta.url)
+        ? parseGraphqlRequest(typeof args[0] === 'string' ? args[0] : null, meta.url)
+        : null;
+      const handle = startEntry(meta.method, meta.url, graphql);
       this.addEventListener(
         'loadend',
         () =>
           finishEntry(handle, {
             status: this.status || 'failed',
             sizeBytes: measureXhrBody(this),
+            ...(graphql ? { graphqlErrors: countGraphqlErrors(xhrResponseText(this)) } : {}),
           }),
         { once: true }
       );

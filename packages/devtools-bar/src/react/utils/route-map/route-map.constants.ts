@@ -1,3 +1,4 @@
+import type { GraphqlOperationType } from '../graphql-operation/graphql-operation.constants';
 import type { RequestLogSource, RequestLogStatus } from '../request-log/request-log.constants';
 
 /** One distinct request (source + method + URL) made on behalf of a path. */
@@ -14,6 +15,22 @@ export type RouteMapRequest = {
   /** Largest response seen, in bytes (`null` = never measurable). */
   sizeBytes: number | null;
   maxDurationMs: number | null;
+  /** GraphQL requests only: one entry per operation, not per endpoint. */
+  graphql?: RouteMapGraphql;
+};
+
+/** What the route map keeps of a GraphQL operation across visits. */
+export type RouteMapGraphql = {
+  name: string | null;
+  type: GraphqlOperationType;
+  depth: number;
+  introspection: boolean;
+  excerpt: string;
+  queryHash: string;
+  /** Distinct variable sets seen (capped): many = the same query per item. */
+  variants: string[];
+  /** Most `errors` seen in one response. */
+  maxErrors: number;
 };
 
 export type RouteMapPath = {
@@ -76,6 +93,9 @@ export const ROUTE_MAP_VERSION = 1;
 export const ROUTE_MAP_GLOBAL_KEY = Symbol.for('interdisciplinary.devtools-bar.routeMap');
 
 export const ROUTE_MAP_SAVE_DEBOUNCE_MS = 400;
+
+/** Variable sets kept per GraphQL operation: enough to call it per-item. */
+export const ROUTE_MAP_GRAPHQL_VARIANTS = 10;
 
 /** A pending navigation older than this is stale (the tab was left). */
 export const PENDING_ROUTE_NAVIGATION_TTL_MS = 30_000;

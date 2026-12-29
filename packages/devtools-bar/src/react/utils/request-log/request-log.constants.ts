@@ -1,3 +1,5 @@
+import type { GraphqlOperation } from '../graphql-operation/graphql-operation.constants';
+
 export type RequestLogStatus = number | 'pending' | 'failed';
 
 /** Where the request was made from: the browser, or the Node server. */
@@ -26,6 +28,15 @@ export type RequestLogEntry = {
    * `Content-Length` when the response declares one, else `null`.
    */
   sizeBytes: number | null;
+  /** GraphQL requests only: the operation sent (ADR 0003 D3). */
+  graphql?: GraphqlOperation;
+  /** GraphQL requests only: `errors` in the response, which can come with a 200. */
+  graphqlErrors?: number;
+  /**
+   * Finished, but its body is still being read (size, GraphQL errors). The
+   * route map waits for it, or it would record the request without them.
+   */
+  measuring?: boolean;
 };
 
 export type ServerRequestLogResponse = {

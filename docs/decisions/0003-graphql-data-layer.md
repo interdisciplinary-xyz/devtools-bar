@@ -1,6 +1,6 @@
 # 0003: GraphQL as the data layer of the stack
 
-Status: **proposed** (owner asked for it to be recorded, 2026-12-29; adoption later)
+Status: **accepted** (owner, 2026-12-29: GraphQL implementation started in all three apps, `feat/graphql-requests`)
 Date: 2026-12-29
 
 ## Context
@@ -17,7 +17,7 @@ ask for exactly the fields a page renders, fetch a list and its relations in one
 every operation. The owner sees Next.js + Payload + GraphQL + Tailwind + Claude Code agents as
 the stack for these applications.
 
-## Decision (proposed)
+## Decision
 
 ### D1. GraphQL is the stack's client-facing data layer
 
@@ -31,9 +31,13 @@ Each app enables Payload GraphQL (`graphQL.disable: false`, schema output commit
 page with a REST waterfall or N+1 that the Suggestions tab flags, and moves it. Each app does this in
 its own `feat/*` branch and with its own ADR, following that repo's release flow.
 
-### D3. The devtools learn GraphQL when an app sends it
+### D3. The devtools learn GraphQL
 
-When the first app sends GraphQL from the browser, the request log captures the operation name and
+Implemented in devtools-bar (`utils/graphql-operation`, `utils/request-suggestions`): browser
+requests only; the request log never stores variables or full query text, only hashes and a
+120-character excerpt.
+
+Built alongside the apps' adoption: the request log captures the operation name and
 query text for `…/graphql` requests only (dev only, like everything it records), and the Suggestions
 tab gains GraphQL rules:
 - the same operation repeated in one visit (merge it or share a fragment);
@@ -41,7 +45,6 @@ tab gains GraphQL rules:
 - a selection or `depth` heavy for the response it returns;
 - introspection outside development.
 
-Until then the tab's rules are protocol-agnostic.
 
 ## Consequences
 
@@ -49,7 +52,6 @@ Until then the tab's rules are protocol-agnostic.
   queries, and a schema that agents can read.
 - Payload's GraphQL needs its own access-control review per collection, and the complexity limits
   (`maxComplexity`) need setting. That review is part of each app's ADR.
-- The vendored devtools package doesn't change until D3 starts.
 
 ## Open questions
 
