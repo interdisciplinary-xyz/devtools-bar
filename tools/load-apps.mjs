@@ -4,17 +4,45 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+/** Exit code for a missing or invalid `tools/apps.local.json` (2 means "no build" in check-not-shipped). */
+export const CONFIG_ERROR = 3;
+
+function fail(message) {
+  console.error(`tools/apps.local.json: ${message}`);
+  process.exit(CONFIG_ERROR);
+}
+
 /**
- * The consumer apps from `tools/apps.json`. That file is local and gitignored:
- * it names repos on this machine. `tools/apps.example.json` shows its shape.
+ * The consumer apps from `tools/apps.local.json`. That file is local and
+ * gitignored: it names repos on this machine. `tools/apps.example.json` shows
+ * its shape.
  */
 export function loadApps() {
-  const file = join(here, 'apps.json');
+  const file = join(here, 'apps.local.json');
   if (!existsSync(file)) {
-    console.error(
-      'tools/apps.json not found. Copy tools/apps.example.json to tools/apps.json and list your apps.'
+    const old = existsSync(join(here, 'apps.json'))
+      ? ' Found tools/apps.json, its old name: rename it.'
+      : '';
+    fail(
+      `not found. Copy tools/apps.example.json to tools/apps.local.json and list your apps.${old}`
     );
-    process.exit(2);
   }
-  return JSON.parse(readFileSync(file, 'utf8')).apps;
+  let config;
+  try {
+    config = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    fail(`not valid JSON (${error.message}).`);
+  }
+  const apps = config?.apps;
+  if (
+    !apps ||
+    typeof apps !== 'object' ||
+    Array.isArray(apps) ||
+    !Object.keys(apps).length
+  ) {
+    fail(
+      'needs an "apps" object with at least one app, as in tools/apps.example.json.'
+    );
+  }
+  return apps;
 }

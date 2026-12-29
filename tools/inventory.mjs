@@ -2,7 +2,7 @@
 /**
  * Inventory of the dev bar as it exists TODAY in each consumer app.
  *
- * Read-only. Walks every `currentImpl` path from `tools/apps.json`, then
+ * Read-only. Walks every `currentImpl` path from `tools/apps.local.json`, then
  * pulls out the facts the unified bar has to preserve: links, storage keys,
  * gating mechanism, styling/icon imports, test ids, and where it is mounted.
  *

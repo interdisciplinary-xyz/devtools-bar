@@ -291,14 +291,14 @@ loaded chunk; CI runs it on every pull request. The full matrix and its tests ar
 The repo holds the package, a playground app that mounts it with every feature (a **Preset**
 switch in the panel shows each way of wiring it), and the documentation site.
 
-| Path                     | Holds                                                                                                                |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `packages/devtools-bar/` | The package. `pnpm build:package` builds its npm `dist/`.                                                            |
-| `apps/docs/`             | The documentation site: Next static export, deployed to GitHub Pages; `pnpm docs` serves it on :3200.                |
-| `apps/playground/`       | A Next app on <http://localhost:3100> with the node half; its home page lists every feature.                         |
-| `tools/`                 | `check-not-shipped.mjs` (the leak check), `inventory.mjs`, `apps.example.json` (copy to the gitignored `apps.json`). |
-| `docs/`                  | ADRs, plans, the release flow.                                                                                       |
-| `.claude/`               | Agents and skills for building it. Agents start from [`CLAUDE.md`](./CLAUDE.md) and `/devbar-workflow`.              |
+| Path                     | Holds                                                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `packages/devtools-bar/` | The package. `pnpm build:package` builds its npm `dist/`.                                                                  |
+| `apps/docs/`             | The documentation site: Next static export, deployed to GitHub Pages; `pnpm docs` serves it on :3200.                      |
+| `apps/playground/`       | A Next app on <http://localhost:3100> with the node half; its home page lists every feature.                               |
+| `tools/`                 | `check-not-shipped.mjs` (the leak check), `inventory.mjs`, `apps.example.json` (copy to the gitignored `apps.local.json`). |
+| `docs/`                  | ADRs, plans, the release flow.                                                                                             |
+| `.claude/`               | Agents and skills for building it. Agents start from [`CLAUDE.md`](./CLAUDE.md) and `/devbar-workflow`.                    |
 
 ```bash
 pnpm install

@@ -1,5 +1,5 @@
 {
-  "$comment": "Copy to tools/apps.json (gitignored) and list the apps that consume the bar. Paths are relative to $HOME. tools/inventory.mjs and tools/check-not-shipped.mjs --app read it.",
+  "$comment": "Copy to tools/apps.local.json (gitignored) and list the apps that consume the bar. Paths are relative to $HOME. tools/inventory.mjs and tools/check-not-shipped.mjs --app read it.",
   "apps": {
     "my-app": {
       "path": "Code/my-app",

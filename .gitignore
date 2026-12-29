@@ -10,7 +10,13 @@ tools/out
 test-results
 next-env.d.ts
 
-# Local to each maintainer: the consumer apps on this machine and the tooling that integrates them
+# Local to each maintainer: the consumer apps on this machine and the tooling that integrates them.
+# These names were never tracked, so switching to an older commit can't overwrite or delete them.
+tools/apps.local.json
+docs/inventory.local.md
+.claude/agents/local-*
+.claude/skills/local-*/
+# Their old names, tracked before v0.1.0: kept ignored so a leftover copy is never committed.
 tools/apps.json
 docs/inventory.md
 .claude/agents/devbar-integrator.md

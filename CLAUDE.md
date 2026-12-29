@@ -4,7 +4,7 @@ One developer-tools package, `@interdisciplinary/devtools-bar`, for apps on Next
 TypeScript, React, Tailwind CSS and GraphQL (ADR 0004), published to npm. youdesc, respect.click and
 empatalk use it; none of them may leak into the package (non-negotiable 3).
 
-The apps' repos on this machine, their old bars and their mount points live in `tools/apps.json`. It is
+The apps' repos on this machine, their old bars and their mount points live in `tools/apps.local.json`. It is
 local and gitignored (this repo is public); `tools/apps.example.json` shows its shape. Tools and agents
 read it, so don't hard-code paths, and keep app-internal paths out of committed files.
 
@@ -17,9 +17,9 @@ tools/                   inventory.mjs, check-not-shipped.mjs, apps.example.json
 docs/process/            release-manager.md: the branch and release flow
 docs/decisions/          ADRs. Write one before you change the contract.
 .claude/agents/          devbar-architect, devbar-engineer, devbar-ship-gate, release-manager
-                         (+ local only: devbar-integrator, devbar-parity-auditor)
+                         (+ maintainers only, in .claude/agents/local-*: devbar-integrator, devbar-parity-auditor)
 .claude/skills/          devbar-workflow (start here), devbar-contract, devbar-ship-check
-                         (+ local only: devbar-inventory, devbar-integrate)
+                         (+ maintainers only, in .claude/skills/local-*: devbar-inventory, devbar-integrate)
 ```
 
 ## Commands
