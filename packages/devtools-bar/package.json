@@ -9,7 +9,7 @@
     "url": "git+https://github.com/interdisciplinary-xyz/devtools-bar.git",
     "directory": "packages/devtools-bar"
   },
-  "homepage": "https://github.com/interdisciplinary-xyz/devtools-bar#readme",
+  "homepage": "https://interdisciplinary-xyz.github.io/devtools-bar/",
   "bugs": {
     "url": "https://github.com/interdisciplinary-xyz/devtools-bar/issues"
   },

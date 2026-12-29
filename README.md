@@ -12,7 +12,7 @@ TypeScript, React, Tailwind CSS and GraphQL**. It has an integration point for e
 config helper and gate component, a Payload plugin, a Tailwind theme mapping, and GraphQL-aware
 request suggestions. It renders on a developer's machine only, never to a real user.
 
-Documentation: <https://interdisciplinary-xyz.github.io/devtools-bar/>
+**Documentation: [interdisciplinary-xyz.github.io/devtools-bar](https://interdisciplinary-xyz.github.io/devtools-bar/)**, with a guide for each panel page and each stack integration.
 
 **Status: v0.1.0, unreleased.** Published to npm from the `v0.1.0` tag; until then, install it
 from a packed tarball (below). youdesc, respect.click and empatalk run it today. Expect breaking

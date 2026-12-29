@@ -7,6 +7,8 @@ beside Next's own dev indicator opens a panel with the app's developer links and
 map that visits every page for you, and suggestions for the requests each page makes (GraphQL
 included). It renders on a developer's machine only, never for a real user.
 
+**[Read the documentation →](https://interdisciplinary-xyz.github.io/devtools-bar/)**
+
 ![The API requests page on the Suggestions tab](https://raw.githubusercontent.com/interdisciplinary-xyz/devtools-bar/main/docs/images/pr-1/after-suggestions.png)
 
 ## Install
