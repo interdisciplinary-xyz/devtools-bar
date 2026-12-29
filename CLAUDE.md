@@ -1,29 +1,25 @@
 # devtools-bar
 
-One developer bar, `@interdisciplinary/devtools-bar`, shared by three apps. Today each app has its
-own copy, and the copies have drifted apart.
+One developer-tools package, `@interdisciplinary/devtools-bar`, for apps on Next.js, Payload CMS,
+TypeScript, React, Tailwind CSS and GraphQL (ADR 0004), published to npm. youdesc, respect.click and
+empatalk use it; none of them may leak into the package (non-negotiable 3).
 
-| app | repo on disk | today |
-| --- | --- | --- |
-| **youdesc** | `~/Code/youtube-manager` (gh `interdisciplinary-xyz/youdesc`) | `src/domains/brand/components/dev-bar` + `admin-dev-bar`, gate `src/lib/routes/dev-host.ts` |
-| **respect.click** | `~/Code/respect.click` | `src/domains/layout/components/dev-bar` + `dev-bar-slot`, gate `src/lib/server/dev-host.ts` |
-| **empatalk** | `~/Code/empatalk-app` (monorepo, web in `apps/web`) | package `packages/dev-toolbar` (`@interdisciplinary/dev-toolbar`) + adapter `apps/web/src/app/(frontend)/dev-toolbar-with-app` |
-
-`tools/apps.json` is the single source for these paths. Tools and agents read it, so don't hard-code paths.
+The apps' repos on this machine, their old bars and their mount points live in `tools/apps.local.json`. It is
+local and gitignored (this repo is public); `tools/apps.example.json` shows its shape. Tools and agents
+read it, so don't hard-code paths, and keep app-internal paths out of committed files.
 
 ## Layout
 
 ```
 packages/devtools-bar/   the shared package @interdisciplinary/devtools-bar (react, next, node, protocol, styles.css)
 apps/playground/         Next app that mounts the bar with every feature; profile switch per consumer app
-tools/                   inventory.mjs, check-not-shipped.mjs, apps.json, harness/ (pr-base rule)
+tools/                   inventory.mjs, check-not-shipped.mjs, apps.example.json, harness/ (pr-base rule)
 docs/process/            release-manager.md: the branch and release flow
-docs/inventory.md        generated feature/gating matrix of the three current bars (baseline)
 docs/decisions/          ADRs. Write one before you change the contract.
-.claude/agents/          devbar-architect, devbar-engineer, devbar-integrator,
-                         devbar-parity-auditor, devbar-ship-gate, release-manager
-.claude/skills/          devbar-workflow (start here), devbar-contract, devbar-inventory,
-                         devbar-integrate, devbar-ship-check
+.claude/agents/          devbar-architect, devbar-engineer, devbar-ship-gate, release-manager
+                         (+ maintainers only, in .claude/agents/local-*: devbar-integrator, devbar-parity-auditor)
+.claude/skills/          devbar-workflow (start here), devbar-contract, devbar-ship-check
+                         (+ maintainers only, in .claude/skills/local-*: devbar-inventory, devbar-integrate)
 ```
 
 ## Commands
@@ -52,9 +48,10 @@ one app at a time → parity audit → ship gate**. Do one app per branch and on
 1. **Never visible to a real user.** Every render decision goes through the package's single gate
    (see the `devbar-contract` skill). A deployment must never render the bar.
 2. **No feature regresses.** Before an app's old bar is deleted, everything it does is listed in
-   `docs/inventory.md` and either works in the package or is dropped by an ADR.
-3. **App-agnostic package.** No app's auth, brand, locale or icon set inside the package. Those
-   arrive as props or slots, through an adapter that lives in the app.
+   the local inventory (`node tools/inventory.mjs`) and either works in the package or is dropped by an ADR.
+3. **App-agnostic package.** No app's auth, brand, locale, icon set or name inside the package, not
+   even in comments or test fixtures. Those arrive as props or slots, through an adapter that lives
+   in the app. Stack integrations (`./next`, `./payload`, Tailwind, GraphQL) are generic.
 4. **Style without depending on the host's CSS stack.** The apps use Tailwind 3, Tailwind 4 and
    plain CSS. The package ships its own scoped CSS.
 5. **Consumer repos are product repos with the same flow.** In an app, cut `feat/devtools-bar` from

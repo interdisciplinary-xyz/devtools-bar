@@ -1,0 +1,16 @@
+# Build output
+.next
+dist
+coverage
+test-results
+tools/out
+apps/docs/out
+
+# Generated
+pnpm-lock.yaml
+CHANGELOG.md
+
+# Author-formatted prose: decisions, plans and agent instructions keep their own line breaks
+docs
+.claude
+dist

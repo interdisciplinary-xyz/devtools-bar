@@ -35,7 +35,10 @@ describe('checkLink', () => {
     expect(await checkLink('/gone', fetchImpl)).toBe('missing');
     expect(await checkLink('/gone', fetchImpl)).toBe('missing');
     expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(fetchImpl).toHaveBeenCalledWith('/gone', expect.objectContaining({ method: 'HEAD' }));
+    expect(fetchImpl).toHaveBeenCalledWith(
+      '/gone',
+      expect.objectContaining({ method: 'HEAD' })
+    );
   });
 
   it('is unknown when the request fails', async () => {

@@ -10,7 +10,7 @@ const withCode = (text: string) =>
       </code>
     ) : (
       part
-    ),
+    )
   );
 
 /**
@@ -30,7 +30,11 @@ export const SuggestionList = ({ model }: SuggestionListProps) => {
   return (
     <ul>
       {model.suggestions.map((suggestion) => (
-        <li key={suggestion.id} className='dtb-suggestion' data-severity={suggestion.severity}>
+        <li
+          key={suggestion.id}
+          className='dtb-suggestion'
+          data-severity={suggestion.severity}
+        >
           <div className='dtb-suggestion__head'>
             <span
               className={`dtb-tag ${suggestion.severity === 'high' ? 'dtb-tone-error' : 'dtb-tone-warn'}`}

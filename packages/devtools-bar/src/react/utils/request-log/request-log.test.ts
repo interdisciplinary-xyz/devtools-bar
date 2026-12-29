@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { countFailedSince } from './request-log';
 import type { RequestLogEntry } from './request-log.constants';
 
-const entry = (status: RequestLogEntry['status'], startedAt: number): RequestLogEntry => ({
+const entry = (
+  status: RequestLogEntry['status'],
+  startedAt: number
+): RequestLogEntry => ({
   id: `b${startedAt}`,
   source: 'browser',
   method: 'GET',

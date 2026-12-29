@@ -77,7 +77,9 @@ describe('dev-server local-client gate', () => {
   });
 
   it('strips a forged marker even when it guesses the token format', () => {
-    const lan = request('192.168.0.23', { [DEV_LOCAL_CLIENT_HEADER]: 'f'.repeat(64) });
+    const lan = request('192.168.0.23', {
+      [DEV_LOCAL_CLIENT_HEADER]: 'f'.repeat(64),
+    });
     markLocalClient(lan);
     expect(lan.headers[DEV_LOCAL_CLIENT_HEADER]).toBeUndefined();
   });

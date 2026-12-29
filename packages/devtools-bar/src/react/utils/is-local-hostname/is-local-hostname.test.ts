@@ -3,19 +3,27 @@ import { describe, expect, it } from 'vitest';
 import { hostnameOfHostHeader, isLocalHostname } from './is-local-hostname';
 
 describe('isLocalHostname', () => {
-  it.each(['localhost', '127.0.0.1', '127.8.9.10', '[::1]', 'myapp.local', 'app.localhost', 'LOCALHOST.'])(
-    'treats %s as local',
-    (host) => {
-      expect(isLocalHostname(host)).toBe(true);
-    }
-  );
+  it.each([
+    'localhost',
+    '127.0.0.1',
+    '127.8.9.10',
+    '[::1]',
+    'myapp.local',
+    'app.localhost',
+    'LOCALHOST.',
+  ])('treats %s as local', (host) => {
+    expect(isLocalHostname(host)).toBe(true);
+  });
 
-  it.each(['myapp.com', 'myapp-git-main.vercel.app', 'local.example.com', '128.0.0.1', '127.0.0.256'])(
-    'treats %s as remote',
-    (host) => {
-      expect(isLocalHostname(host)).toBe(false);
-    }
-  );
+  it.each([
+    'myapp.com',
+    'myapp-git-main.vercel.app',
+    'local.example.com',
+    '128.0.0.1',
+    '127.0.0.256',
+  ])('treats %s as remote', (host) => {
+    expect(isLocalHostname(host)).toBe(false);
+  });
 });
 
 describe('hostnameOfHostHeader', () => {
@@ -25,7 +33,7 @@ describe('hostnameOfHostHeader', () => {
     ['127.0.0.1', '127.0.0.1'],
     ['[::1]:3000', '[::1]'],
     ['[::1]', '[::1]'],
-    ['youdesc.local:443', 'youdesc.local'],
+    ['myapp.local:443', 'myapp.local'],
     ['  example.com  ', 'example.com'],
   ])('parses %s as %s', (header, hostname) => {
     expect(hostnameOfHostHeader(header)).toBe(hostname);

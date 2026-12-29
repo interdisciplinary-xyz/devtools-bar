@@ -8,7 +8,7 @@
  * the bar contains.
  *
  *   node tools/check-not-shipped.mjs --app respect.click
- *   node tools/check-not-shipped.mjs --dir ~/Code/empatalk-app/apps/web/.next
+ *   node tools/check-not-shipped.mjs --dir ../my-app/.next
  *   node tools/check-not-shipped.mjs --app youdesc --marker "Brand voice"
  *
  * Markers: the shared defaults below, plus `packages/devtools-bar/markers.json`
@@ -26,10 +26,12 @@
  *
  * Exit 0 clean, 1 leak found, 2 no build to scan.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { loadApps } from './load-apps.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -57,16 +59,20 @@ markers = [...new Set(markers)];
 let nextDir = flag('--dir');
 const appName = flag('--app');
 if (!nextDir && appName) {
-  const { apps } = JSON.parse(readFileSync(join(here, 'apps.json'), 'utf8'));
+  const apps = loadApps();
   const app = apps[appName];
   if (!app) {
-    console.error(`Unknown app "${appName}". Known: ${Object.keys(apps).join(', ')}`);
+    console.error(
+      `Unknown app "${appName}". Known: ${Object.keys(apps).join(', ')}`
+    );
     process.exit(2);
   }
   nextDir = join(homedir(), app.path, app.nextDir);
 }
 if (!nextDir) {
-  console.error('Usage: check-not-shipped.mjs --app <name> | --dir <path/to/.next>');
+  console.error(
+    'Usage: check-not-shipped.mjs --app <name> | --dir <path/to/.next>'
+  );
   process.exit(2);
 }
 nextDir = nextDir.replace(/^~/, homedir());
@@ -80,7 +86,9 @@ if (!existsSync(staticDir)) {
 // A dev build (`next dev`) also writes .next/static, and SHOULD contain the bar.
 const buildId = join(nextDir, 'BUILD_ID');
 if (!existsSync(buildId)) {
-  console.error(`✗ ${nextDir} has no BUILD_ID — that is a dev build, not a production one.`);
+  console.error(
+    `✗ ${nextDir} has no BUILD_ID — that is a dev build, not a production one.`
+  );
   process.exit(2);
 }
 
@@ -118,13 +126,17 @@ for (const file of walk(staticDir, (f) => /\.(js|css)$/.test(f))) {
 }
 
 if (!hits.length) {
-  console.log(`✓ ${markers.length} markers, 0 hits in ${staticDir}: the bar is not shipped.`);
+  console.log(
+    `✓ ${markers.length} markers, 0 hits in ${staticDir}: the bar is not shipped.`
+  );
   process.exit(0);
 }
 const eager = hits.filter((h) => loadsUpFront(h.file));
 if (allowLazy && !eager.length) {
   const files = [...new Set(hits.map((h) => h.file))];
-  console.log(`✓ The bar is only in on-demand chunk(s), loaded by no page up front:`);
+  console.log(
+    `✓ The bar is only in on-demand chunk(s), loaded by no page up front:`
+  );
   for (const f of files) console.log(`  ${f}`);
   process.exit(0);
 }
@@ -134,6 +146,8 @@ for (const h of hits) {
   console.error(`  ${h.file} contains "${h.m}" (${where})`);
 }
 if (!allowLazy && !eager.length) {
-  console.error('  Only on-demand chunks: pass --allow-lazy for a dev-or-local-host app.');
+  console.error(
+    '  Only on-demand chunks: pass --allow-lazy for a dev-or-local-host app.'
+  );
 }
 process.exit(1);

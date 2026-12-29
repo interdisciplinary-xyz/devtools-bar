@@ -1,11 +1,10 @@
-import { IconChevronDown, IconChevronRight } from '../../../../../icons';
-
 import { getDevtoolsBarConfig } from '../../../../../../utils/devtools-bar-config';
 import {
   isLocaleCookieRedirect,
   routeHref,
 } from '../../../../../../utils/route-coverage';
 import { setPendingRouteNavigation } from '../../../../../../utils/route-map';
+import { IconChevronDown, IconChevronRight } from '../../../../../icons';
 import {
   formatBytes,
   formatStatus,
@@ -125,14 +124,10 @@ export const RouteMapRow = ({
             </span>
           )}
           {row.kind === 'unlisted' && inventoryReady && (
-            <span className='dtb-tag dtb-tone-warn'>
-              not in inventory
-            </span>
+            <span className='dtb-tag dtb-tone-warn'>not in inventory</span>
           )}
           {current && (
-            <span className='dtb-tag dtb-tone-info'>
-              you are here
-            </span>
+            <span className='dtb-tag dtb-tone-info'>you are here</span>
           )}
         </span>
         {row.paths.length > 0 && (

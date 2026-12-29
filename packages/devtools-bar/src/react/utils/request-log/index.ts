@@ -1,3 +1,4 @@
+export { requestKey } from './request-key';
 export {
   clearRequestLog,
   countFailedSince,
@@ -13,4 +14,3 @@ export type {
   RequestLogSource,
   RequestLogStatus,
 } from './request-log.constants';
-export { requestKey } from './request-key';

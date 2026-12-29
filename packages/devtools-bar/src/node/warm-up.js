@@ -47,7 +47,10 @@ export function withDevWarmUp(handler, { port, path }) {
     );
   }
   if (process.env.NODE_ENV !== 'development') {
-    return { handler: notInDevelopment(handler, 'withDevWarmUp'), start: () => {} };
+    return {
+      handler: notInDevelopment(handler, 'withDevWarmUp'),
+      start: () => {},
+    };
   }
 
   /** @type {() => void} */

@@ -1,5 +1,3 @@
-import { IconArrowRight, IconDownload, IconPlay, IconRotateCcw, IconSquare } from '../../../icons';
-
 import { useRouteAutoplayState } from '../../../../hooks/use-route-autoplay-state';
 import {
   startRouteAutoplay,
@@ -15,6 +13,13 @@ import {
   resetRouteMap,
   setPendingRouteNavigation,
 } from '../../../../utils/route-map';
+import {
+  IconArrowRight,
+  IconDownload,
+  IconPlay,
+  IconRotateCcw,
+  IconSquare,
+} from '../../../icons';
 import type { RouteMapControlsProps } from './route-map-controls.constants';
 
 /**
@@ -58,10 +63,7 @@ export const RouteMapControls = ({
             </span>{' '}
             <span className='dtb-tone-faint'>({percent}%)</span>
           </span>
-          <span
-            className='dtb-progress'
-            aria-hidden
-          >
+          <span className='dtb-progress' aria-hidden>
             <span
               className='dtb-progress__bar'
               style={{ width: `${percent}%` }}
@@ -143,11 +145,7 @@ export const RouteMapControls = ({
       {getRouteMapStorageError() && (
         <span className='dtb-tone-error'>localStorage full — not saving</span>
       )}
-      <button
-        type='button'
-        onClick={exportJson}
-        className='dtb-button'
-      >
+      <button type='button' onClick={exportJson} className='dtb-button'>
         <IconDownload size={12} />
         Export JSON
       </button>

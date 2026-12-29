@@ -1,5 +1,6 @@
 /** A corner of the viewport the launcher snaps to. */
-export type LauncherCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+export type LauncherCorner =
+  'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 export const LAUNCHER_CORNERS: readonly LauncherCorner[] = [
   'top-left',
@@ -25,7 +26,10 @@ export function nearestCorner(
  * The corner an arrow key moves to: Up/Down change the row, Left/Right the
  * column. Any other key leaves the corner as it is.
  */
-export function cornerAfterArrow(corner: LauncherCorner, key: string): LauncherCorner {
+export function cornerAfterArrow(
+  corner: LauncherCorner,
+  key: string
+): LauncherCorner {
   const [vertical, horizontal] = corner.split('-') as [string, string];
   switch (key) {
     case 'ArrowUp':

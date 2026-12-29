@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { explainDevtoolsBarGate } from '@interdisciplinary/devtools-bar/next';
+import { DevtoolsBarGate } from '@interdisciplinary/devtools-bar/next';
 import type { DevtoolsBarShell } from '@interdisciplinary/devtools-bar/react';
 
 import { AssistStatus } from './assist-status';
@@ -10,43 +10,38 @@ import { LocaleSwitcher } from './locale-switcher';
 import { readPlaygroundState } from './state';
 
 /**
- * The ONE place a shell decides whether the bar renders (respect.click's
- * `DevBarSlot`, youdesc's `AdminDevBar`). Mounted by every shell's layout,
- * including the fake Payload `/admin`, which has its own chrome.
+ * The ONE place the site and app shells decide whether the bar renders.
+ * The fake Payload `/admin` mounts the package's `DevtoolsBarAdmin` instead
+ * (see `app/admin/layout.tsx`),
+ * with the same preset's gate.
  */
-export async function DevtoolsBarMount({
-  shell,
-}: {
-  shell: DevtoolsBarShell;
-}) {
+export async function DevtoolsBarMount({ shell }: { shell: DevtoolsBarShell }) {
   const state = await readPlaygroundState();
-  const gate = await explainDevtoolsBarGate({
-    ...state.profile.gate,
-    isTest: process.env.PLAYGROUND_TEST === '1',
-  });
-  if (!gate.render) {
-    return null;
-  }
   return (
-    <DevtoolsBarLazy
-      profileId={state.profileId}
-      userId={state.userId}
-      stage={state.stage}
-      locale={state.locale}
-      shell={shell}
-      // Server components, pre-rendered and slotted in (youdesc pattern).
-      localeSlot={
-        state.profile.slots.locale === 'drop-up' ? (
-          <DropUpLocaleSwitcher locale={state.locale} />
-        ) : state.profile.slots.locale ? (
-          <LocaleSwitcher locale={state.locale} />
-        ) : null
-      }
-      statusSlot={
-        state.profile.slots.status ? (
-          <AssistStatus wide={state.profile.slots.status === 'wide'} />
-        ) : null
-      }
-    />
+    <DevtoolsBarGate
+      {...state.profile.gate}
+      isTest={process.env.PLAYGROUND_TEST === '1'}
+    >
+      <DevtoolsBarLazy
+        profileId={state.profileId}
+        userId={state.userId}
+        stage={state.stage}
+        locale={state.locale}
+        shell={shell}
+        // Server components, pre-rendered and slotted in.
+        localeSlot={
+          state.profile.slots.locale === 'drop-up' ? (
+            <DropUpLocaleSwitcher locale={state.locale} />
+          ) : state.profile.slots.locale ? (
+            <LocaleSwitcher locale={state.locale} />
+          ) : null
+        }
+        statusSlot={
+          state.profile.slots.status ? (
+            <AssistStatus wide={state.profile.slots.status === 'wide'} />
+          ) : null
+        }
+      />
+    </DevtoolsBarGate>
   );
 }

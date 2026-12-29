@@ -4,9 +4,11 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import type { DevtoolsPanelProps } from './devtools-panel.constants';
 
-const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+const useBrowserLayoutEffect =
+  typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-const FOCUSABLE = 'button:not(:disabled), a[href], input, select, textarea, [tabindex]';
+const FOCUSABLE =
+  'button:not(:disabled), a[href], input, select, textarea, [tabindex]';
 
 /**
  * The card the launcher opens: a non-modal dialog (the page behind stays

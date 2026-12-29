@@ -20,23 +20,50 @@ export function RequestButtons() {
     <>
       <p className='pg-actions'>
         {CALLS.map(([label, url]) => (
-          <button key={url} type='button' className='pg-btn' onClick={() => call(url)}>
+          <button
+            key={url}
+            type='button'
+            className='pg-btn'
+            onClick={() => call(url)}
+          >
             {label}
           </button>
         ))}
         <button
           type='button'
           className='pg-btn'
-          onClick={() => Promise.all([1, 2, 3].map(() => call('/api/demo/echo?from=dup')))}
+          onClick={() =>
+            Promise.all([1, 2, 3].map(() => call('/api/demo/echo?from=dup')))
+          }
         >
           Fire duplicates ×3
         </button>
         <button
           type='button'
           className='pg-btn'
-          onClick={() => fetch('/api/demo/echo?from=server-chain&chain=1').then((r) => setLast(`chain → ${r.status}`))}
+          onClick={() =>
+            fetch('/api/demo/echo?from=server-chain&chain=1').then((r) =>
+              setLast(`chain → ${r.status}`)
+            )
+          }
         >
           API route that calls another (srv via)
+        </button>
+        <button
+          type='button'
+          className='pg-btn'
+          onClick={() =>
+            fetch('/api/graphql', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                operationName: 'Posts',
+                query: 'query Posts { Posts { docs { id } } }',
+              }),
+            }).then((r) => setLast(`GraphQL Posts → ${r.status}`))
+          }
+        >
+          GraphQL query (Payload /api/graphql)
         </button>
       </p>
       <p className='pg-muted' aria-live='polite'>

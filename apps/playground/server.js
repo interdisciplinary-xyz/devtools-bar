@@ -1,5 +1,5 @@
 /**
- * Custom server, exactly the shape empatalk's `apps/web/server.js` uses, so
+ * Custom server, the shape an app with a custom Next server uses, so
  * the bar's node half (local-client marking, server request log, route
  * inventory) is exercised for real.
  *
@@ -12,7 +12,7 @@ import path from 'node:path';
 import next from 'next';
 
 const dev = process.env.NODE_ENV !== 'production';
-// Loopback by default. Its profiles use the `dev-or-local-host` gate, which in
+// Loopback by default. Its presets use the `dev-or-local-host` gate, which in
 // a production build trusts the Host header: a `pnpm start` a LAN can reach
 // would show the bar to anyone sending `Host: localhost` (see gate.ts). Set
 // HOST=0.0.0.0 only to test from another device, and only under `pnpm dev`.
@@ -22,7 +22,9 @@ const port = parseInt(process.env.PORT || '3100', 10);
 const app = next({ dev, hostname, port });
 const nextHandler = app.getRequestHandler();
 
-const devNode = dev ? await import('@interdisciplinary/devtools-bar/node') : null;
+const devNode = dev
+  ? await import('@interdisciplinary/devtools-bar/node')
+  : null;
 const warmUp = devNode
   ? devNode.withDevWarmUp(
       devNode.withDevRequestLog(nextHandler, {
@@ -41,6 +43,8 @@ createServer(handler)
     process.exit(1);
   })
   .listen(port, () => {
-    console.log(`> devtools-bar playground on http://localhost:${port} (${dev ? 'dev' : 'production'})`);
+    console.log(
+      `> devtools-bar playground on http://localhost:${port} (${dev ? 'dev' : 'production'})`
+    );
     warmUp?.start();
   });

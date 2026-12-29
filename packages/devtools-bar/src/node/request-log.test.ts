@@ -39,7 +39,8 @@ async function serve(
         })
         .on('error', reject);
     });
-  const close = () => new Promise<void>((resolve) => server.close(() => resolve()));
+  const close = () =>
+    new Promise<void>((resolve) => server.close(() => resolve()));
   return { get, seen, close };
 }
 
@@ -79,7 +80,9 @@ describe('withDevRequestLog', () => {
     try {
       const res = await s.get(`${DEV_REQUEST_LOG_PATH}?since=0`);
       expect(res.status).toBe(200);
-      expect(JSON.parse(res.body)).toMatchObject({ entries: expect.any(Array) });
+      expect(JSON.parse(res.body)).toMatchObject({
+        entries: expect.any(Array),
+      });
     } finally {
       await s.close();
     }

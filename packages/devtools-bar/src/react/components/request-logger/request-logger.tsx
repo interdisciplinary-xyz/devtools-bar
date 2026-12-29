@@ -13,7 +13,10 @@ import {
   REQUEST_LOGGER_VIEWS,
   type RequestLoggerPrefs,
 } from './request-logger.constants';
-import { readRequestLoggerPrefs, writeRequestLoggerPrefs } from './request-logger.utils';
+import {
+  readRequestLoggerPrefs,
+  writeRequestLoggerPrefs,
+} from './request-logger.utils';
 
 /**
  * The API page of the panel. Two views —
@@ -33,7 +36,9 @@ import { readRequestLoggerPrefs, writeRequestLoggerPrefs } from './request-logge
  * localStorage in the initializer is SSR-safe.
  */
 export const RequestLogger = ({ routeMap = true }: { routeMap?: boolean }) => {
-  const [prefs, setPrefs] = useState<RequestLoggerPrefs>(readRequestLoggerPrefs);
+  const [prefs, setPrefs] = useState<RequestLoggerPrefs>(
+    readRequestLoggerPrefs
+  );
   const [routeFilter, setRouteFilter] = useState<RouteCoverageFilter>('all');
 
   const routes = useRouteCoverage(routeFilter, routeMap);
@@ -67,8 +72,16 @@ export const RequestLogger = ({ routeMap = true }: { routeMap?: boolean }) => {
         </div>
       ) : null}
       {view === 'routes' ? (
-        <div role='group' aria-label='Route map controls' className='dtb-api__controls'>
-          <RouteMapControls model={routes} filter={routeFilter} onFilterChange={setRouteFilter} />
+        <div
+          role='group'
+          aria-label='Route map controls'
+          className='dtb-api__controls'
+        >
+          <RouteMapControls
+            model={routes}
+            filter={routeFilter}
+            onFilterChange={setRouteFilter}
+          />
         </div>
       ) : (
         <p className='dtb-api__controls dtb-tone-dim'>

@@ -14,12 +14,11 @@ contract to change, stop and ask for `devbar-architect`. Don't widen the API on 
 
 ## Sources to port from (read-only)
 
-Paths come from `tools/apps.json`.
+Paths come from `tools/apps.local.json`.
 - empatalk `packages/dev-toolbar/src/**` is the seed: protocol, node half, request logger, route map.
-- respect.click `src/domains/layout/components/dev-bar*`, `src/lib/server/dev-host.ts`: `devOnly`
-  links, the host gate, the opt-out cookie, the test-flag-off rule, the lazy chunk, plain CSS.
-- youdesc `src/domains/brand/components/dev-bar*`, `src/lib/routes/dev-host.ts`: the a11y and
-  hit-target work, the status slot, the Payload admin mount, the IPv4 loopback range.
+- The other apps' old bars (their `currentImpl` paths): `devOnly` links, the host gate, the opt-out
+  cookie, the test-flag-off rule, the lazy chunk, plain CSS, the a11y and hit-target work, the
+  status slot, the Payload admin mount, the IPv4 loopback range.
 
 Port the **behaviour and the tests**. Bring the reasoning in the long comments across in short
 form, because those comments record bugs that were already fixed once.

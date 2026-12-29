@@ -2,7 +2,7 @@
 
 Status: **proposed** (D1, D2 and D5 are implemented in v0.1.0. D3 is implemented as option (c), awaiting the owner's acceptance. D4 is open)
 Date: 2026-12-28
-Baseline: `docs/inventory.md`
+Baseline: the inventory of the three old bars (generated locally by `tools/inventory.mjs`)
 
 ## Context
 
@@ -14,7 +14,7 @@ features, gating, styling and storage.
 
 ### D1. Seed from empatalk's package. *Recommended*
 
-Start from `~/Code/empatalk-app/packages/dev-toolbar`. It is already package-shaped, has a protocol
+Start from empatalk's `packages/dev-toolbar`. It is already package-shaped, has a protocol
 file and a Node half (request log, route inventory, local-client marking), and carries most features:
 request logger, route map/autoplay, viewport/breakpoint, user readout, switches.
 

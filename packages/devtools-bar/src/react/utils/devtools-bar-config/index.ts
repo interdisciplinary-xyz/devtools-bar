@@ -1,1 +1,4 @@
-export { configureDevtoolsBar, getDevtoolsBarConfig } from './devtools-bar-config';
+export {
+  configureDevtoolsBar,
+  getDevtoolsBarConfig,
+} from './devtools-bar-config';

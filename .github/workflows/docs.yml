@@ -1,0 +1,49 @@
+# Publishes apps/docs to GitHub Pages (Settings → Pages → Source: GitHub Actions) at
+# https://interdisciplinary-xyz.github.io/devtools-bar/. Runs on each release that reaches main,
+# or by hand from the Actions tab.
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/docs/**', '.github/workflows/docs.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the static site
+        run: pnpm --filter @devtools-bar/docs build
+        env:
+          DOCS_BASE_PATH: /devtools-bar
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/docs/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

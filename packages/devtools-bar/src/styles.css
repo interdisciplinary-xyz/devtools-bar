@@ -14,7 +14,12 @@
  * panel that opens from it. It takes no layout; nothing on the page moves.
  */
 
-[data-devtools-bar] {
+/*
+ * The defaults, at zero specificity (:where), so any rule of the host's wins
+ * whatever order the stylesheets load in: this one arrives with the bar's
+ * lazy chunk, usually after the app's CSS.
+ */
+:where([data-devtools-bar]) {
   --dtb-bg: #0a0a0a;
   --dtb-bg-panel: rgb(10 10 10 / 0.96);
   --dtb-fg: rgb(255 255 255 / 0.72);
@@ -40,7 +45,9 @@
   /* Next's badge (36px) plus an 8px gap, when stacked above it. */
   --dtb-next-indicator: 0px;
   --dtb-z: 9998;
+}
 
+[data-devtools-bar] {
   position: fixed;
   z-index: var(--dtb-z);
   width: var(--dtb-launcher-size);
@@ -53,10 +60,18 @@
   -webkit-font-smoothing: antialiased;
 }
 
-[data-devtools-bar][data-corner^='top'] { top: var(--dtb-offset); }
-[data-devtools-bar][data-corner^='bottom'] { bottom: var(--dtb-offset); }
-[data-devtools-bar][data-corner$='left'] { left: var(--dtb-offset); }
-[data-devtools-bar][data-corner$='right'] { right: var(--dtb-offset); }
+[data-devtools-bar][data-corner^='top'] {
+  top: var(--dtb-offset);
+}
+[data-devtools-bar][data-corner^='bottom'] {
+  bottom: var(--dtb-offset);
+}
+[data-devtools-bar][data-corner$='left'] {
+  left: var(--dtb-offset);
+}
+[data-devtools-bar][data-corner$='right'] {
+  right: var(--dtb-offset);
+}
 
 /* Bottom-left under `next dev`: above Next's "N" badge, not on it. */
 [data-devtools-bar][data-reserve-next-indicator] {
@@ -172,10 +187,18 @@
   backdrop-filter: blur(8px);
   color: var(--dtb-fg);
 }
-[data-corner^='bottom'] > .dtb-panel { bottom: calc(100% + 8px); }
-[data-corner^='top'] > .dtb-panel { top: calc(100% + 8px); }
-[data-corner$='left'] > .dtb-panel { left: 0; }
-[data-corner$='right'] > .dtb-panel { right: 0; }
+[data-corner^='bottom'] > .dtb-panel {
+  bottom: calc(100% + 8px);
+}
+[data-corner^='top'] > .dtb-panel {
+  top: calc(100% + 8px);
+}
+[data-corner$='left'] > .dtb-panel {
+  left: 0;
+}
+[data-corner$='right'] > .dtb-panel {
+  right: 0;
+}
 
 /* The API page is a table: wider, with a fixed height its list scrolls in. */
 .dtb-panel[data-page='api'] {
@@ -458,13 +481,27 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.dtb-tone-accent { color: var(--dtb-accent); }
-.dtb-tone-dim { color: var(--dtb-fg-dim); }
-.dtb-tone-faint { color: var(--dtb-fg-faint); }
-.dtb-tone-ok { color: var(--dtb-ok); }
-.dtb-tone-warn { color: var(--dtb-warn); }
-.dtb-tone-error { color: var(--dtb-error); }
-.dtb-tone-info { color: var(--dtb-info); }
+.dtb-tone-accent {
+  color: var(--dtb-accent);
+}
+.dtb-tone-dim {
+  color: var(--dtb-fg-dim);
+}
+.dtb-tone-faint {
+  color: var(--dtb-fg-faint);
+}
+.dtb-tone-ok {
+  color: var(--dtb-ok);
+}
+.dtb-tone-warn {
+  color: var(--dtb-warn);
+}
+.dtb-tone-error {
+  color: var(--dtb-error);
+}
+.dtb-tone-info {
+  color: var(--dtb-info);
+}
 
 .dtb-progress {
   display: block;
@@ -493,7 +530,9 @@
   width: 100%;
   border-collapse: collapse;
 }
-.dtb-td--num { text-align: end; }
+.dtb-td--num {
+  text-align: end;
+}
 .dtb-td--grow {
   width: 100%;
   max-width: 0;
@@ -508,10 +547,18 @@
   font-size: 10px;
   text-transform: uppercase;
 }
-.dtb-w-32 { width: 32px; }
-.dtb-w-40 { width: 40px; }
-.dtb-w-48 { width: 48px; }
-.dtb-w-72 { width: 72px; }
+.dtb-w-32 {
+  width: 32px;
+}
+.dtb-w-40 {
+  width: 40px;
+}
+.dtb-w-48 {
+  width: 48px;
+}
+.dtb-w-72 {
+  width: 72px;
+}
 
 .dtb-badge {
   margin-inline-end: 6px;
@@ -618,7 +665,6 @@
 .dtb-route__path {
   padding-top: 4px;
 }
-
 
 @media (prefers-reduced-motion: reduce) {
   [data-devtools-bar] *:not(:where(.dtb-slots *)) {

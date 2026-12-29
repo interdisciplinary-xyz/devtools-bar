@@ -19,8 +19,8 @@ import {
   type FakeUserId,
   LOCALES,
   PROFILE_IDS,
-  PROFILES,
   type ProfileId,
+  PROFILES,
   RELEASE_STAGES,
 } from './profiles';
 
@@ -39,9 +39,9 @@ const setCookie = (name: string, value: string) => {
 };
 
 /**
- * The playground's adapter, shaped like empatalk's `dev-toolbar-with-app`:
- * read the host's state (here: cookies standing in for auth, brand, release
- * stage) and hand it to the package as props.
+ * The playground's adapter, the shape an app's own `devtools-bar-with-app`
+ * takes: read the host's state (here: cookies standing in for auth, brand,
+ * release stage) and hand it to the package as props.
  */
 export const DevtoolsBarWithApp = ({
   profileId,
@@ -62,12 +62,12 @@ export const DevtoolsBarWithApp = ({
 
   const switches: DevtoolsBarSwitch[] = [
     {
-      id: 'profile',
-      label: 'Profile',
+      id: 'preset',
+      label: 'Preset',
       value: profileId,
       options: PROFILE_IDS.map((id) => ({
         value: id,
-        label: id === 'respect.click' ? 'respect' : id,
+        label: PROFILES[id].label,
         title: PROFILES[id].description,
       })),
       // A full reload: the gate mode and storage prefix change with it.

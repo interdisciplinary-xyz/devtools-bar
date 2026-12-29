@@ -1,5 +1,8 @@
 import type { GraphqlOperationType } from '../graphql-operation/graphql-operation.constants';
-import type { RequestLogSource, RequestLogStatus } from '../request-log/request-log.constants';
+import type {
+  RequestLogSource,
+  RequestLogStatus,
+} from '../request-log/request-log.constants';
 
 /** One distinct request (source + method + URL) made on behalf of a path. */
 export type RouteMapRequest = {
@@ -90,7 +93,9 @@ export type RouteMapState = {
 export const ROUTE_MAP_VERSION = 1;
 
 /** On `window` so HMR re-evaluations share one state, like the request log. */
-export const ROUTE_MAP_GLOBAL_KEY = Symbol.for('interdisciplinary.devtools-bar.routeMap');
+export const ROUTE_MAP_GLOBAL_KEY = Symbol.for(
+  'interdisciplinary.devtools-bar.routeMap'
+);
 
 export const ROUTE_MAP_SAVE_DEBOUNCE_MS = 400;
 

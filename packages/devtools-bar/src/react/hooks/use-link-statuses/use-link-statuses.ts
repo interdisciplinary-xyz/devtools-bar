@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react';
 
-import { checkLink, isCheckableHref, type LinkStatus } from '../../utils/link-status';
+import {
+  checkLink,
+  isCheckableHref,
+  type LinkStatus,
+} from '../../utils/link-status';
 import { unloggedFetch } from '../../utils/request-log';
 
 /**
  * The status of each same-origin link, checked when the panel shows them.
  * Links to other sites are never requested and stay `unknown`.
  */
-export function useLinkStatuses(hrefs: readonly string[]): Record<string, LinkStatus> {
+export function useLinkStatuses(
+  hrefs: readonly string[]
+): Record<string, LinkStatus> {
   const [statuses, setStatuses] = useState<Record<string, LinkStatus>>({});
   const key = hrefs.join('\n');
 
@@ -17,7 +23,10 @@ export function useLinkStatuses(hrefs: readonly string[]): Record<string, LinkSt
       if (!isCheckableHref(href, window.location.origin)) {
         continue;
       }
-      setStatuses((current) => ({ ...current, [href]: current[href] ?? 'checking' }));
+      setStatuses((current) => ({
+        ...current,
+        [href]: current[href] ?? 'checking',
+      }));
       void checkLink(href, unloggedFetch).then((status) => {
         if (live) {
           setStatuses((current) => ({ ...current, [href]: status }));

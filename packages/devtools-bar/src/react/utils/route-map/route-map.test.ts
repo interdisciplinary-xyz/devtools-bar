@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { configureDevtoolsBar } from '../devtools-bar-config';
-import { ROUTE_MAP_GLOBAL_KEY } from './route-map.constants';
 import { getRouteMapSnapshot, recordRouteVisit } from './route-map';
+import { ROUTE_MAP_GLOBAL_KEY } from './route-map.constants';
 import { createRouteMap, withVisit } from './route-map.utils';
 
 const configure = (storagePrefix: string) =>
@@ -33,7 +33,7 @@ describe('route map: the host storage prefix', () => {
     recordRouteVisit('/about');
     vi.runAllTimers();
     const saved = JSON.parse(
-      localStorage.getItem('host_dev_route_map') ?? '{}',
+      localStorage.getItem('host_dev_route_map') ?? '{}'
     );
     expect(saved.paths['/about'].visits).toBe(2);
     expect(localStorage.getItem('dev_dev_route_map')).toBeNull();

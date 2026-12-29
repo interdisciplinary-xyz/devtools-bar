@@ -12,7 +12,7 @@ const NAV = [
   ['/app/channels', 'App shell →'],
 ] as const;
 
-/** The public-site shell (youdesc `(public)`, respect.click `[locale]`). */
+/** The public-site shell (an app's `(public)` or `[locale]` route group). */
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
     <>

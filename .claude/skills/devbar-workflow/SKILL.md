@@ -13,15 +13,18 @@ description: >-
 
 | # | phase | who | done when |
 | - | --- | --- | --- |
-| 0 | Inventory | `devbar-inventory` skill | `docs/inventory.md` regenerated today and reviewed by hand |
+| 0 | Inventory | `devbar-inventory` skill (maintainers only; contributors skip this phase) | `node tools/inventory.mjs` run today and reviewed by hand |
 | 1 | Contract | `devbar-architect` agent | ADR accepted by the owner (status line says **accepted**), and the `devbar-contract` skill updated |
 | 2 | Package | `devbar-engineer` agent | `packages/devtools-bar` typechecks, tests pass, and every contract item is marked implemented |
-| 3 | Integrate (per app) | `devbar-integrator` agent, with the app name | branch `feat/devtools-bar` off the app's current scope, the app's checks green, the old bar deleted |
-| 4 | Parity (per app) | `devbar-parity-auditor` agent | no **lost** items, or each one dropped by an ADR |
+| 3 | Integrate (per app) | `devbar-integrator` agent (maintainers only), with the app name | branch `feat/devtools-bar` off the app's current scope, the app's checks green, the old bar deleted |
+| 4 | Parity (per app) | `devbar-parity-auditor` agent (maintainers only) | no **lost** items, or each one dropped by an ADR |
 | 5 | Ship gate (per app) | `devbar-ship-gate` agent | **PASS** |
 | 6 | PR | `release-manager` agent, then the user | in this repo: feat → `scope/vX.Y.Z` → `release/vX.Y.Z` → `main` → tag (`docs/process/release-manager.md`). In an app: `feat/devtools-bar` → that app's scope |
 
 App order: **respect.click → youdesc → empatalk** (ADR 0001, Consequences).
+
+The inventory, integrator and parity-auditor tooling names repos on the maintainer's machine, so it
+is gitignored and lives only in local clones (with `tools/apps.local.json`, under `.claude/agents/local-*` and `.claude/skills/local-*`).
 
 ## Where are we?
 

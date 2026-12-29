@@ -1,7 +1,14 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { type CSSProperties, useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 
 import { DEFAULT_DEV_STORAGE_PREFIX } from '../../../protocol.js';
 import { useRecordRouteVisit } from '../../hooks/use-record-route-visit';
@@ -9,12 +16,26 @@ import { useRequestLog } from '../../hooks/use-request-log';
 import { useResolveRouteNavigation } from '../../hooks/use-resolve-route-navigation';
 import { useRouteAutoplay } from '../../hooks/use-route-autoplay';
 import { useRouteAutoplayState } from '../../hooks/use-route-autoplay-state';
-import { configureDevtoolsBar, getDevtoolsBarConfig } from '../../utils/devtools-bar-config';
+import {
+  configureDevtoolsBar,
+  getDevtoolsBarConfig,
+} from '../../utils/devtools-bar-config';
 import { activeBreakpoint, visibleLinks } from '../../utils/display';
+import { setGraphqlEndpoints } from '../../utils/graphql-operation';
 import { isLocalHostname } from '../../utils/is-local-hostname';
-import { type LauncherCorner, readCorner, writeCorner } from '../../utils/launcher-corner';
-import { countFailedSince, startServerRequestLog } from '../../utils/request-log';
-import { DevtoolsLauncher, type LauncherDragOffset } from '../devtools-launcher';
+import {
+  type LauncherCorner,
+  readCorner,
+  writeCorner,
+} from '../../utils/launcher-corner';
+import {
+  countFailedSince,
+  startServerRequestLog,
+} from '../../utils/request-log';
+import {
+  DevtoolsLauncher,
+  type LauncherDragOffset,
+} from '../devtools-launcher';
 import {
   DevtoolsPanel,
   PanelHeader,
@@ -74,6 +95,7 @@ export const DevtoolsBar = ({
   switches = [],
   slots = {},
   features = {},
+  graphql,
   breakpoints = DEFAULT_BREAKPOINTS,
   shell = 'site',
   defaultCorner = 'bottom-right',
@@ -88,6 +110,7 @@ export const DevtoolsBar = ({
     defaultLocale,
     nodeHalf: features.serverRequestLog ?? true,
   });
+  setGraphqlEndpoints(graphql?.endpoints);
 
   const requestLoggerOn = features.requestLogger ?? IS_DEVELOPMENT;
   const serverLogOn = requestLoggerOn && (features.serverRequestLog ?? true);
@@ -105,7 +128,9 @@ export const DevtoolsBar = ({
   const [drag, setDrag] = useState<LauncherDragOffset | null>(null);
   // Failures from here on count on the badge; moved on while the API page is seen.
   const [seenAt, setSeenAt] = useState(0);
-  const [viewport, setViewport] = useState<{ w: number; h: number } | null>(null);
+  const [viewport, setViewport] = useState<{ w: number; h: number } | null>(
+    null
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -126,7 +151,8 @@ export const DevtoolsBar = ({
         defaultCorner
       )
     );
-    const update = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    const update = () =>
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
@@ -170,7 +196,11 @@ export const DevtoolsBar = ({
 
   const moveTo = (next: LauncherCorner) => {
     setCorner(next);
-    writeCorner(safeStorage(), getDevtoolsBarConfig().storageKeys.local.LAUNCHER_CORNER, next);
+    writeCorner(
+      safeStorage(),
+      getDevtoolsBarConfig().storageKeys.local.LAUNCHER_CORNER,
+      next
+    );
   };
 
   const failed = requestLoggerOn ? countFailedSince(entries, seenAt) : 0;
@@ -179,7 +209,13 @@ export const DevtoolsBar = ({
 
   const rows: PanelMenuRow[] = [
     ...(switches.length > 0
-      ? [{ page: 'switches' as const, label: 'Switches', detail: switches.length }]
+      ? [
+          {
+            page: 'switches' as const,
+            label: 'Switches',
+            detail: switches.length,
+          },
+        ]
       : []),
     ...(requestLoggerOn
       ? [
@@ -193,7 +229,11 @@ export const DevtoolsBar = ({
       : []),
   ];
 
-  const title = [appId, brandLabel && brandLabel !== appId ? brandLabel : null, locale ?? null]
+  const title = [
+    appId,
+    brandLabel && brandLabel !== appId ? brandLabel : null,
+    locale ?? null,
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -204,7 +244,9 @@ export const DevtoolsBar = ({
           <span className='dtb-readout__label'>Viewport</span>
           <span>
             {viewport.w}×{viewport.h}{' '}
-            <span className='dtb-tone-accent'>{activeBreakpoint(viewport.w, breakpoints)}</span>
+            <span className='dtb-tone-accent'>
+              {activeBreakpoint(viewport.w, breakpoints)}
+            </span>
           </span>
         </div>
       ) : null}
@@ -222,7 +264,8 @@ export const DevtoolsBar = ({
           <span className='dtb-readout__value'>
             {user?.email ? (
               <>
-                {user.email} · <span className='dtb-strong'>{user.plan ?? 'free'}</span>
+                {user.email} ·{' '}
+                <span className='dtb-strong'>{user.plan ?? 'free'}</span>
                 {user.role ? ` · ${user.role}` : null}
               </>
             ) : (
@@ -282,7 +325,10 @@ export const DevtoolsBar = ({
               readouts={readouts}
               links={
                 shownLinks.length > 0 ? (
-                  <PanelLinks links={shownLinks} autofocusFirst={returnedFrom === null} />
+                  <PanelLinks
+                    links={shownLinks}
+                    autofocusFirst={returnedFrom === null}
+                  />
                 ) : null
               }
               slots={
@@ -306,10 +352,10 @@ export const DevtoolsBar = ({
                 onBack={() => goTo('menu')}
                 onClose={closeAndFocus}
               />
-              {page === 'switches' ? <PanelSwitches switches={switches} /> : null}
-              {page === 'api' ? (
-                <RequestLogger routeMap={routeMapOn} />
+              {page === 'switches' ? (
+                <PanelSwitches switches={switches} />
               ) : null}
+              {page === 'api' ? <RequestLogger routeMap={routeMapOn} /> : null}
             </>
           )}
         </DevtoolsPanel>

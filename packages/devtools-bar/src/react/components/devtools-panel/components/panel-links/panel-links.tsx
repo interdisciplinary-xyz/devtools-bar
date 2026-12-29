@@ -37,12 +37,18 @@ export const PanelLinks = ({
               title={missing ? 'Not found in this app (404)' : undefined}
               data-testid={DEVTOOLS_BAR_TEST_IDS.LINK(slugify(link.label))}
               className='dtb-menu__row'
-              {...(link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              {...(link.newTab
+                ? { target: '_blank', rel: 'noopener noreferrer' }
+                : {})}
             >
               <span className='dtb-menu__label'>
-                {missing ? <IconClose size={12} className='dtb-tone-error' /> : null}
+                {missing ? (
+                  <IconClose size={12} className='dtb-tone-error' />
+                ) : null}
                 {link.label}
-                {missing ? <span className='dtb-sr-only'> (not found in this app)</span> : null}
+                {missing ? (
+                  <span className='dtb-sr-only'> (not found in this app)</span>
+                ) : null}
               </span>
               <span className='dtb-menu__detail'>
                 {link.newTab ? <IconExternal size={10} /> : null}

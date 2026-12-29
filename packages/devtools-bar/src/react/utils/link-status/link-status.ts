@@ -20,13 +20,22 @@ export const isCheckableHref = (href: string, origin: string): boolean => {
 /** One check per href per page load, shared by every open of the panel. */
 const cache = new Map<string, Promise<LinkStatus>>();
 
-export function checkLink(href: string, fetchImpl: typeof fetch): Promise<LinkStatus> {
+export function checkLink(
+  href: string,
+  fetchImpl: typeof fetch
+): Promise<LinkStatus> {
   let pending = cache.get(href);
   if (!pending) {
-    pending = fetchImpl(href, { method: 'HEAD', cache: 'no-store', redirect: 'manual' })
+    pending = fetchImpl(href, {
+      method: 'HEAD',
+      cache: 'no-store',
+      redirect: 'manual',
+    })
       .then((response) =>
         // `redirect: 'manual'` answers an opaque redirect with status 0.
-        response.type === 'opaqueredirect' ? 'ok' : linkStatusFromHttp(response.status)
+        response.type === 'opaqueredirect'
+          ? 'ok'
+          : linkStatusFromHttp(response.status)
       )
       .catch((): LinkStatus => 'unknown');
     cache.set(href, pending);

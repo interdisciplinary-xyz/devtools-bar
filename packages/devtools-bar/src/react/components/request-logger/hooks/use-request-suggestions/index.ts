@@ -1,1 +1,4 @@
-export { useRequestSuggestions, type RequestSuggestionsModel } from './use-request-suggestions';
+export {
+  type RequestSuggestionsModel,
+  useRequestSuggestions,
+} from './use-request-suggestions';

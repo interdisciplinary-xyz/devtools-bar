@@ -9,10 +9,15 @@ import {
   LAUNCHER_DRAG_THRESHOLD_PX,
 } from './devtools-launcher.constants';
 
-export const launcherLabel = (failed: number, autoplayCount: number | null): string =>
+export const launcherLabel = (
+  failed: number,
+  autoplayCount: number | null
+): string =>
   [
     'Developer tools',
-    failed > 0 ? `${failed} failed ${failed === 1 ? 'request' : 'requests'}` : null,
+    failed > 0
+      ? `${failed} failed ${failed === 1 ? 'request' : 'requests'}`
+      : null,
     autoplayCount !== null ? 'route autoplay running' : null,
   ]
     .filter(Boolean)
@@ -39,7 +44,9 @@ export const DevtoolsLauncher = ({
   autoplayCount,
   testId,
 }: DevtoolsLauncherProps) => {
-  const press = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
+  const press = useRef<{ x: number; y: number; dragging: boolean } | null>(
+    null
+  );
   const swallowClick = useRef(false);
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
@@ -64,7 +71,10 @@ export const DevtoolsLauncher = ({
     onDrag({ dx, dy });
   };
 
-  const endPress = (event: PointerEvent<HTMLButtonElement>, cancelled: boolean) => {
+  const endPress = (
+    event: PointerEvent<HTMLButtonElement>,
+    cancelled: boolean
+  ) => {
     const start = press.current;
     press.current = null;
     if (!start?.dragging) {
@@ -122,7 +132,10 @@ export const DevtoolsLauncher = ({
           {failed > 99 ? '99+' : failed}
         </span>
       ) : autoplayCount !== null ? (
-        <span aria-hidden className='dtb-launcher__badge dtb-launcher__badge--ok'>
+        <span
+          aria-hidden
+          className='dtb-launcher__badge dtb-launcher__badge--ok'
+        >
           ▶ {autoplayCount}
         </span>
       ) : null}

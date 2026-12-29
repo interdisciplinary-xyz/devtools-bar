@@ -26,16 +26,24 @@ describe('protocol.d.ts', () => {
   });
 
   it('each literal has its exact declared type and value', () => {
-    expectTypeOf(protocol.DEV_LOCAL_CLIENT_HEADER).toEqualTypeOf<'x-dev-local-client'>();
+    expectTypeOf(
+      protocol.DEV_LOCAL_CLIENT_HEADER
+    ).toEqualTypeOf<'x-dev-local-client'>();
     expect(protocol.DEV_LOCAL_CLIENT_HEADER).toBe('x-dev-local-client');
 
-    expectTypeOf(protocol.DEV_LOCAL_CLIENT_TOKEN_ENV).toEqualTypeOf<'DEVTOOLS_BAR_LOCAL_TOKEN'>();
-    expect(protocol.DEV_LOCAL_CLIENT_TOKEN_ENV).toBe('DEVTOOLS_BAR_LOCAL_TOKEN');
+    expectTypeOf(
+      protocol.DEV_LOCAL_CLIENT_TOKEN_ENV
+    ).toEqualTypeOf<'DEVTOOLS_BAR_LOCAL_TOKEN'>();
+    expect(protocol.DEV_LOCAL_CLIENT_TOKEN_ENV).toBe(
+      'DEVTOOLS_BAR_LOCAL_TOKEN'
+    );
 
     expectTypeOf(protocol.DEV_PATH_PREFIX).toEqualTypeOf<'/__dev/'>();
     expect(protocol.DEV_PATH_PREFIX).toBe('/__dev/');
 
-    expectTypeOf(protocol.DEV_REQUEST_LOG_PATH).toEqualTypeOf<'/__dev/request-log'>();
+    expectTypeOf(
+      protocol.DEV_REQUEST_LOG_PATH
+    ).toEqualTypeOf<'/__dev/request-log'>();
     expect(protocol.DEV_REQUEST_LOG_PATH).toBe('/__dev/request-log');
 
     expectTypeOf(protocol.DEV_ROUTES_PATH).toEqualTypeOf<'/__dev/routes'>();
@@ -44,7 +52,9 @@ describe('protocol.d.ts', () => {
     expectTypeOf(protocol.DEFAULT_DEV_STORAGE_PREFIX).toEqualTypeOf<'dev_'>();
     expect(protocol.DEFAULT_DEV_STORAGE_PREFIX).toBe('dev_');
 
-    expectTypeOf(protocol.DEVTOOLS_BAR_OPT_OUT_COOKIE).toEqualTypeOf<'devtools_bar'>();
+    expectTypeOf(
+      protocol.DEVTOOLS_BAR_OPT_OUT_COOKIE
+    ).toEqualTypeOf<'devtools_bar'>();
     expect(protocol.DEVTOOLS_BAR_OPT_OUT_COOKIE).toBe('devtools_bar');
 
     expectTypeOf(protocol.DEVTOOLS_BAR_OPT_OUT_VALUE).toEqualTypeOf<'off'>();

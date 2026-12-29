@@ -20,13 +20,14 @@ vi.mock('next/headers', () => ({
   }),
   cookies: async () => ({
     get: (name: string) =>
-      name in request.cookies ? { name, value: request.cookies[name] } : undefined,
+      name in request.cookies
+        ? { name, value: request.cookies[name] }
+        : undefined,
   }),
 }));
 
-const { explainDevtoolsBarGate, shouldRenderDevtoolsBar } = await import(
-  './should-render-devtools-bar'
-);
+const { explainDevtoolsBarGate, shouldRenderDevtoolsBar } =
+  await import('./should-render-devtools-bar');
 
 const TOKEN = 'c'.repeat(64);
 
@@ -43,7 +44,9 @@ describe('explainDevtoolsBarGate', () => {
   it('dev-only production build: hidden without reading a header', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     request.headers = { host: 'localhost:3000' };
-    await expect(explainDevtoolsBarGate()).resolves.toMatchObject({ render: false });
+    await expect(explainDevtoolsBarGate()).resolves.toMatchObject({
+      render: false,
+    });
     expect(request.read).toEqual([]);
   });
 
@@ -60,7 +63,9 @@ describe('explainDevtoolsBarGate', () => {
       explainDevtoolsBarGate({ mode: 'dev-or-local-host' })
     ).resolves.toMatchObject({ render: false });
     vi.stubEnv('NODE_ENV', 'development');
-    await expect(explainDevtoolsBarGate()).resolves.toMatchObject({ render: false });
+    await expect(explainDevtoolsBarGate()).resolves.toMatchObject({
+      render: false,
+    });
     expect(request.read).not.toContain('x-forwarded-host');
     expect(request.read).toContain('host');
   });
@@ -69,19 +74,27 @@ describe('explainDevtoolsBarGate', () => {
     vi.stubEnv('NODE_ENV', 'development');
     vi.stubEnv(DEV_LOCAL_CLIENT_TOKEN_ENV, TOKEN);
     request.headers = { host: 'myapp.local', [DEV_LOCAL_CLIENT_HEADER]: TOKEN };
-    await expect(shouldRenderDevtoolsBar({ localClient: 'header' })).resolves.toBe(true);
+    await expect(
+      shouldRenderDevtoolsBar({ localClient: 'header' })
+    ).resolves.toBe(true);
 
     request.headers = { host: 'myapp.local', [DEV_LOCAL_CLIENT_HEADER]: '1' };
-    await expect(shouldRenderDevtoolsBar({ localClient: 'header' })).resolves.toBe(false);
+    await expect(
+      shouldRenderDevtoolsBar({ localClient: 'header' })
+    ).resolves.toBe(false);
   });
 
   it('header mode: no token in process.env → hidden, whatever the header says', async () => {
     vi.stubEnv('NODE_ENV', 'development');
     vi.stubEnv(DEV_LOCAL_CLIENT_TOKEN_ENV, '');
     request.headers = { host: 'localhost', [DEV_LOCAL_CLIENT_HEADER]: '' };
-    await expect(shouldRenderDevtoolsBar({ localClient: 'header' })).resolves.toBe(false);
+    await expect(
+      shouldRenderDevtoolsBar({ localClient: 'header' })
+    ).resolves.toBe(false);
     request.headers = { host: 'localhost', [DEV_LOCAL_CLIENT_HEADER]: '1' };
-    await expect(shouldRenderDevtoolsBar({ localClient: 'header' })).resolves.toBe(false);
+    await expect(
+      shouldRenderDevtoolsBar({ localClient: 'header' })
+    ).resolves.toBe(false);
   });
 
   it('honours the opt-out cookie', async () => {

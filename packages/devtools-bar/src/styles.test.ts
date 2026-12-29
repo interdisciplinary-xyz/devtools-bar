@@ -3,14 +3,16 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /** styles.css as `{ selector, body }` rules (media queries flattened). */
-const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8').replace(
-  /\/\*[\s\S]*?\*\//g,
-  ''
+const css = readFileSync(
+  new URL('./styles.css', import.meta.url),
+  'utf8'
+).replace(/\/\*[\s\S]*?\*\//g, '');
+const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
+  ([, selector, body]) => ({
+    selector: selector!.trim().replace(/\s+/g, ' '),
+    body: body!,
+  })
 );
-const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
-  selector: selector!.trim().replace(/\s+/g, ' '),
-  body: body!,
-}));
 /** A selector list split on its top-level commas (not those inside `:where()`). */
 const selectors = (rule: { selector: string }) => {
   const parts: string[] = [];
@@ -51,29 +53,51 @@ describe('styles.css', () => {
     }
   });
 
+  it('declares the --dtb-* defaults at zero specificity, so any host rule wins', () => {
+    const defaults = rules.find(
+      (r) => r.selector === ':where([data-devtools-bar])'
+    );
+    expect(defaults && decl(defaults.body, '--dtb-accent')).toBeTruthy();
+    const root = rules.find((r) => r.selector === '[data-devtools-bar]')!;
+    expect(decl(root.body, '--dtb-accent')).toBeUndefined();
+  });
+
   it('takes no layout: the root is fixed and the old spacer and rows are gone', () => {
     const root = rules.find((r) => r.selector === '[data-devtools-bar]')!;
     expect(decl(root.body, 'position')).toBe('fixed');
-    for (const gone of ['.dtb-spacer', '.dtb-row', '--dtb-row-height', '--dev-bar-height']) {
+    for (const gone of [
+      '.dtb-spacer',
+      '.dtb-row',
+      '--dtb-row-height',
+      '--dev-bar-height',
+    ]) {
       expect(css).not.toContain(gone);
     }
   });
 
   it('places the launcher in each of the four corners', () => {
     for (const corner of ["^='top'", "^='bottom'", "$='left'", "$='right'"]) {
-      expect(rules.some((r) => r.selector === `[data-devtools-bar][data-corner${corner}]`)).toBe(
-        true
-      );
+      expect(
+        rules.some(
+          (r) => r.selector === `[data-devtools-bar][data-corner${corner}]`
+        )
+      ).toBe(true);
     }
   });
 
   it('--dtb-fg-faint meets 4.5:1 on --dtb-bg (it is used for 10–11px text)', () => {
-    const root = rules.find((r) => r.selector === '[data-devtools-bar]')!;
+    const root = rules.find(
+      (r) => r.selector === ':where([data-devtools-bar])'
+    )!;
     const bg = /^#([0-9a-f]{6})$/i.exec(decl(root.body, '--dtb-bg')!)![1]!;
-    const faint = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(decl(root.body, '--dtb-fg-faint')!)!;
+    const faint = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(
+      decl(root.body, '--dtb-fg-faint')!
+    )!;
     const bgRgb = [0, 2, 4].map((i) => Number.parseInt(bg.slice(i, i + 2), 16));
     const alpha = Number(faint[4]);
-    const mixed = [1, 2, 3].map((i, k) => Number(faint[i]) * alpha + bgRgb[k]! * (1 - alpha));
+    const mixed = [1, 2, 3].map(
+      (i, k) => Number(faint[i]) * alpha + bgRgb[k]! * (1 - alpha)
+    );
     const luminance = (rgb: number[]) => {
       const [r, g, b] = rgb.map((v) => {
         const c = v / 255;
