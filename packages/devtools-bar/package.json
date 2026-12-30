@@ -1,6 +1,6 @@
 {
   "name": "@interdisciplinary/devtools-bar",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Developer tools for Next.js + Payload apps in one floating launcher: links, switches, a route map and request fixes.",
   "license": "MIT",
   "author": "Interdisciplinary sp. z o.o.",
