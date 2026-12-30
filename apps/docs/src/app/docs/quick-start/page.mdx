@@ -1,0 +1,101 @@
+export const metadata = { title: 'Quick start' };
+
+# Quick start
+
+Install the package, then render it in your root layout behind the gate. Two imports, no config.
+
+## 1. Install
+
+```bash
+pnpm add @interdisciplinary/devtools-bar
+```
+
+This works once `v0.1.0` is published to npm. Until then, pack it from a clone next to your app and
+install the tarball:
+
+```bash
+pnpm --dir ../devtools-bar/packages/devtools-bar pack --pack-destination "$PWD/vendor"
+pnpm add "@interdisciplinary/devtools-bar@file:vendor/interdisciplinary-devtools-bar-0.1.0.tgz"
+```
+
+## 2. Render it behind the gate
+
+```tsx title="src/app/layout.tsx"
+import { DevtoolsBarGate } from '@interdisciplinary/devtools-bar/next';
+import { DevtoolsBarLazy } from '@interdisciplinary/devtools-bar/react/lazy';
+import type { ReactNode } from 'react';
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang='en'>
+      <body>
+        {children}
+        <DevtoolsBarGate>
+          <DevtoolsBarLazy
+            appId='myapp'
+            storagePrefix='myapp_'
+            links={[{ label: 'Design system', href: '/design-system', devOnly: true }]}
+            features={{ serverRequestLog: false }}
+          />
+        </DevtoolsBarGate>
+      </body>
+    </html>
+  );
+}
+```
+
+Run `next dev`: the launcher appears in the bottom-right corner.
+
+`DevtoolsBarGate` is a server component, so a production build renders nothing. `DevtoolsBarLazy`
+loads the bar and its stylesheet in a chunk of their own, only on a page where the gate said yes.
+
+## Props with functions
+
+A server layout can pass only serializable props. For switches with `onChange`, or a user read on
+the client, write a small client adapter and load it lazily inside the gate:
+
+```tsx title="src/devtools/devtools-adapter.tsx"
+'use client';
+
+import { DevtoolsBar } from '@interdisciplinary/devtools-bar/react';
+import '@interdisciplinary/devtools-bar/styles.css';
+import { useState } from 'react';
+
+export default function DevtoolsAdapter() {
+  const [variant, setVariant] = useState('a');
+  return (
+    <DevtoolsBar
+      appId='myapp'
+      links={[{ label: 'Admin', href: '/admin' }]}
+      switches={[
+        { id: 'variant', label: 'Variant', value: variant, options: ['a', 'b'], onChange: setVariant },
+      ]}
+    />
+  );
+}
+```
+
+```tsx title="src/devtools/devtools-lazy.tsx"
+'use client';
+
+import dynamic from 'next/dynamic';
+
+export const DevtoolsLazy = dynamic(() => import('./devtools-adapter'), { ssr: false });
+```
+
+Then render `<DevtoolsBarGate><DevtoolsLazy /></DevtoolsBarGate>` in the layout.
+
+## Next steps
+
+- [Stack integrations](/docs/integrations/): the Payload plugin for `/admin`, Tailwind theming,
+  GraphQL endpoints, and installing from source.
+- [Configuration](/docs/configuration/): every prop.
+
+## With a custom server
+
+`features={{ serverRequestLog: false }}` is for an app on plain `next dev`. With a custom `server.js`,
+wrap its handler in the node half (`withDevRequestLog`, `withDevWarmUp` from
+`@interdisciplinary/devtools-bar/node`) and leave the feature on. The API page then also shows the
+server’s own outgoing requests, and the route map lists every `page.tsx`, not only the sitemap. The
+playground’s [`server.js`](https://github.com/interdisciplinary-xyz/devtools-bar/blob/main/apps/playground/server.js)
+is the reference.

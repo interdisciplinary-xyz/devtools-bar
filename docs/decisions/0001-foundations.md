@@ -1,8 +1,8 @@
 # 0001: Foundations of the unified devtools bar
 
-Status: **proposed** (needs the owner's decision on D3 and D4)
+Status: **proposed** (D1, D2 and D5 are implemented in v0.1.0. D3 is implemented as option (c), awaiting the owner's acceptance. D4 is open)
 Date: 2026-12-28
-Baseline: `docs/inventory.md`
+Baseline: the inventory of the three old bars (generated locally by `tools/inventory.mjs`)
 
 ## Context
 
@@ -14,7 +14,7 @@ features, gating, styling and storage.
 
 ### D1. Seed from empatalk's package. *Recommended*
 
-Start from `~/Code/empatalk-app/packages/dev-toolbar`. It is already package-shaped, has a protocol
+Start from empatalk's `packages/dev-toolbar`. It is already package-shaped, has a protocol
 file and a Node half (request log, route inventory, local-client marking), and carries most features:
 request logger, route map/autoplay, viewport/breakpoint, user readout, switches.
 
@@ -50,12 +50,18 @@ Options:
 - (c) Configurable per app: `gate: 'dev-only' | 'dev-or-local-host'`, with the leak check following the
   same setting.
 
+**Implemented in v0.1.0 as (c):** `mode` and `localClient` options on `decideDevtoolsBar`, with each app's
+settings in `apps/playground/src/devtools/profiles.ts`.
+
 Recommendation: **(c)** with `dev-only` as the default. It keeps empatalk's guarantee and keeps the
 other two apps' current behaviour, which some of their existing e2e/a11y tests rely on.
 
 ### D4. Distribution. **OPEN: owner decides**
 
-- (a) A pnpm git dependency, `github:interdisciplinary-xyz/devtools-bar#v1.2.0`. This is the simplest.
+- (a) A pnpm git dependency,
+  `github:interdisciplinary-xyz/devtools-bar#v0.1.0&path:/packages/devtools-bar`. This is the simplest.
+  The `&path:/packages/devtools-bar` selector (pnpm ≥ 9) is required: this repo is a workspace, and a
+  bare `github:interdisciplinary-xyz/devtools-bar#v0.1.0` installs the workspace root, not the package.
   Vercel needs read access to the repo.
 - (b) GitHub Packages (a private npm scope). This gives proper semver ranges. Every consumer and Vercel
   needs an `NPM_TOKEN`.

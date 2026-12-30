@@ -1,0 +1,51 @@
+export const metadata = { title: 'Route map and suggestions' };
+
+# Route map and suggestions
+
+The **API requests** page has two tabs: the route map, which opens first, and suggestions.
+
+## Route map
+
+Every route of the app, which ones you have visited, and what each requested. **Play** visits the
+unvisited routes one by one; **Next unvisited** visits one.
+
+<Figure>
+  <Shot src='after-route-map.png' alt='The Route map tab: routes with visits, requests and bytes, and Play and Next buttons' width={560} />
+</Figure>
+
+The routes come from `/sitemap.xml`, following sitemap indexes (up to 50 files). With the node half
+they also include every `page.tsx`, dynamic ones as patterns (`/blog/[slug]`) with each visited path
+under them. With `locale` and `locales` set, `/pl/pricing` counts as `/pricing`.
+
+The map is kept in the browser under your storage prefix (`myapp_dev_route_map`) and can be exported
+as JSON. Framework requests (`/_next/`, `?_rsc=`) are left out.
+
+## Suggestions
+
+What those requests could do better, worst first. Each names the route, the request, what was
+measured, and the fix.
+
+<Figure>
+  <Shot src='after-suggestions.png' alt='The Suggestions tab: a GraphQL error in a 200, a failing endpoint, a heavy response and an N+1 query, each with its fix' width={560} />
+</Figure>
+
+| Suggestion | Flags | Medium | High |
+| --- | --- | --- | --- |
+| Failing | A 4xx or 5xx, a network failure, or GraphQL `errors` inside a 200 | | |
+| N+1 | One request per item: `/api/posts/1`, `/2`, `/3`, or one GraphQL operation with many variable sets | 3 | 6 |
+| Merge | Separate GraphQL queries on one route | 3 | 6 |
+| Waterfall | Requests in a row, each starting when the last one ended | 3 | 5 |
+| Duplicate | The same request made more than once per visit | 2 | 4 |
+| Heavy | A large response | 100 KB | 500 KB |
+| Deep | A deeply nested GraphQL selection | 6 | 8 |
+| Slow | A slow response | 800 ms | 2 s |
+| Unnamed | An anonymous GraphQL operation | | |
+| Introspection | A page asking for the GraphQL schema at runtime | | |
+
+Without the route map, suggestions are built from the requests of the current session.
+
+## GraphQL
+
+Requests to a URL ending in `/graphql` are recorded per operation: its name, type and depth, and
+hashes of its query and variables. The log never keeps the variables or the full query text, only a
+120-character excerpt.

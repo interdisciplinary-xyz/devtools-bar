@@ -1,0 +1,30 @@
+export const metadata = { title: 'Entry points' };
+
+# Entry points
+
+| Import | Runs in | Holds |
+| --- | --- | --- |
+| `@interdisciplinary/devtools-bar/react` | client | `DevtoolsBar`, test ids, breakpoints, types |
+| `@interdisciplinary/devtools-bar/react/lazy` | client | `DevtoolsBarLazy`: the bar and its CSS in their own chunk |
+| `@interdisciplinary/devtools-bar/next` | server | `DevtoolsBarGate`, `shouldRenderDevtoolsBar`, `explainDevtoolsBarGate` |
+| `@interdisciplinary/devtools-bar/next/config` | next.config | `withDevtoolsBar` |
+| `@interdisciplinary/devtools-bar/payload` | payload.config | `devtoolsBarPlugin`, `payloadDevtoolsLinks`, `payloadDevtoolsGraphql` |
+| `@interdisciplinary/devtools-bar/payload/admin` | server (Payload) | `DevtoolsBarAdmin`, mounted by the plugin |
+| `@interdisciplinary/devtools-bar/node` | Node, custom server | `withDevRequestLog`, `withDevWarmUp` |
+| `@interdisciplinary/devtools-bar/protocol` | anywhere | header names, `/__dev/*` paths, `createDevStorageKeys` |
+| `@interdisciplinary/devtools-bar/styles.css` | CSS | the scoped styles (`DevtoolsBarLazy` loads them) |
+| `@interdisciplinary/devtools-bar/tailwind.css` | CSS | Tailwind v4 theme mapping |
+| `@interdisciplinary/devtools-bar/tailwind` | tailwind.config | Tailwind v3 plugin |
+| `@interdisciplinary/devtools-bar/markers.json` | build tooling | strings only the bar contains, for the leak check |
+
+From npm the package is compiled JavaScript with declarations. Installed from its git tag it is
+TypeScript source: wrap `next.config` in `withDevtoolsBar`.
+
+## Decisions
+
+The contract changes only through an architecture decision record:
+
+- [ADR 0001: foundations](https://github.com/interdisciplinary-xyz/devtools-bar/blob/main/docs/decisions/0001-foundations.md): one package, the gate, distribution by git tag.
+- [ADR 0002: floating launcher](https://github.com/interdisciplinary-xyz/devtools-bar/blob/main/docs/decisions/0002-floating-launcher.md): why a launcher and a panel replaced the bottom bar.
+- [ADR 0004: stack package](https://github.com/interdisciplinary-xyz/devtools-bar/blob/main/docs/decisions/0004-stack-package.md): one package for the stack, its integrations, npm.
+- [ADR 0003: GraphQL data layer](https://github.com/interdisciplinary-xyz/devtools-bar/blob/main/docs/decisions/0003-graphql-data-layer.md): what the devtools record of GraphQL.

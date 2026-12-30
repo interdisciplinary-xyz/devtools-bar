@@ -44,9 +44,9 @@ process.stdin.on('end', () => {
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'ignore'],
       }).trim();
-      const isWorkspace = /devtools-bar\/?$/.test(dir) || dir === process.env.CLAUDE_PROJECT_DIR;
-      if (!isWorkspace && (branch === 'main' || branch === 'master')) {
-        block(`refusing to commit on ${branch} in a consumer repo (${dir}). Cut feat/<slug> from the current scope/vX.Y.Z first.`);
+      // This workspace included: main and release/* only move by Michał's merges.
+      if (/^(main|master|release\/v[\d.]+)$/.test(branch)) {
+        block(`refusing to commit on ${branch} (${dir}). Cut feat/<slug> from the current scope/vX.Y.Z first (docs/process/release-manager.md).`);
       }
     } catch {
       /* not a repo / cannot tell: let git itself decide */

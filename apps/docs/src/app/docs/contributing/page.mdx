@@ -1,0 +1,31 @@
+export const metadata = { title: 'Contributing' };
+
+# Contributing
+
+Issues and pull requests are welcome. The full guide is
+[CONTRIBUTING.md](https://github.com/interdisciplinary-xyz/devtools-bar/blob/main/CONTRIBUTING.md).
+
+## Set up
+
+Node 22 and pnpm 10 (`corepack enable`):
+
+```bash
+pnpm install
+pnpm dev
+```
+
+`pnpm dev` starts the playground on `localhost:3100`, a Next app that mounts the bar with every
+feature. `pnpm docs` serves this site on `localhost:3200`.
+
+## Before a pull request
+
+```bash
+pnpm gate
+```
+
+Lint, the format check, the typecheck, the tests and the branch rules. It also runs before every
+push, and CI runs it on every pull request.
+
+- Branch from the current `scope/vX.Y.Z` branch and target it.
+- Commit with `pnpm commit` (commitizen), or any [conventional commit](https://www.conventionalcommits.org/).
+- A change to an entry point, a prop, the gate or the wire format needs an ADR first.
